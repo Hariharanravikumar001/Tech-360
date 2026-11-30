@@ -1,0 +1,19 @@
+{
+  "name": "techcare_api",
+  "version": "1.0.0",
+  "description": "TechCare 360 Catalyst Advanced I/O REST API",
+  "main": "index.js",
+  "author": "hariharanravikumar2022@gmail.com",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@zcatalyst/auth": "latest",
+    "@zcatalyst/cache": "latest",
+    "@zcatalyst/datastore": "^1.0.0",
+    "@zcatalyst/zcql": "^0.0.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

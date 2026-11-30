@@ -1,0 +1,5 @@
+orgCode,name,domain,tier,status,timezone,crmAccountId,healthScore
+"ORG-TECHCARE","TechCare Internal Operations","techcare360.in","Enterprise","Active","Asia/Kolkata","CRM-ACC-0001","98"
+"ORG-ACME","Acme FinServe Pvt Ltd","acmefinserve.com","Enterprise","Active","Asia/Kolkata","CRM-ACC-4821","76"
+"ORG-NOVA","NovaMed Health Systems","novamed.io","VIP","Active","Asia/Kolkata","CRM-ACC-5190","84"
+"ORG-KINETIC","Kinetic Retail Logistics","kineticretail.in","Standard","Active","Asia/Kolkata","CRM-ACC-6012","91"

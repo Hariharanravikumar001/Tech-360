@@ -1,0 +1,7 @@
+deskTicketId,ticketNumber,organizationId,subject,category,priority,status,responseDueAt,resolutionDueAt,breached
+"DSK-904810","TC-1041","org-2","SSO SAML login loop blocking Acme FinServe branch portal","Security","Critical","Escalated","2026-11-29T07:06:34.541Z","2026-11-29T09:56:34.541Z","false"
+"DSK-904811","TC-1042","org-3","IKEv2 VPN tunnel drops every 15 minutes at NovaMed Diagnostics","Networking","High","In Progress","2026-11-29T08:33:34.541Z","2026-11-29T16:03:34.541Z","false"
+"DSK-904812","TC-1043","org-2","Webhook delivery timeout on invoice settlement callback API","Application","High","Open","2026-11-29T03:08:34.541Z","2026-11-29T09:23:34.541Z","true"
+"DSK-904813","TC-1044","org-4","Unable to export monthly warehouse SLA summary CSV","Application","Medium","Waiting on Customer","2026-11-29T01:38:34.541Z","2026-11-29T23:38:34.541Z","false"
+"DSK-904814","TC-1045","org-3","SSO SAML login loop on NovaMed clinician web app","Security","Critical","In Progress","2026-11-29T08:58:34.541Z","2026-11-29T12:43:34.541Z","false"
+"DSK-904815","TC-1046","org-4","Add secondary IP allowlist for Kinetic warehouse scanner","Networking","Low","Resolved","2026-11-28T15:38:34.541Z","2026-11-30T05:38:34.541Z","false"

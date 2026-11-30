@@ -1,0 +1,18 @@
+{
+  "functions": {
+    "targets": [
+      "techcare_api",
+      "sla_monitor_cron",
+      "sync_worker"
+    ],
+    "ignore": [],
+    "source": "functions"
+  },
+  "client": {
+    "source": "techcare360",
+    "plugin": "zcatalyst-cli-plugin-react"
+  },
+  "apig": {
+    "enabled": false
+  }
+}

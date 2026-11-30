@@ -1,0 +1,374 @@
+import React, { useEffect, useState } from 'react';
+import { BarChart3, Download, RefreshCw, Activity, Bell, ShieldCheck, Database } from 'lucide-react';
+import {
+  AnalyticsPerformance, AuditLogItem, IntegrationLog, IntegrationServiceHealth, NotificationItem
+} from '../types/techcare';
+import { apiRequest, getAuthToken } from '../services/apiClient';
+import { useAuth } from '../context/AuthContext';
+import { KpiCard, LoadingSkeleton, StatusBadge } from '../components/common/Badges';
+
+interface CatalystDbStatus {
+  projectId: string;
+  projectName: string;
+  dataCenter: string;
+  localPersistPath: string;
+  initialized: boolean;
+  availableTables: string[];
+  expectedTables?: string[];
+  syncedRowCount: number;
+  lastSyncAt: string | null;
+  cacheStorage?: {
+    active: boolean;
+    segmentName: string | null;
+    chunkCount: number;
+    writeCount: number;
+    lastCacheSyncAt: string | null;
+    lastCacheHydratedAt: string | null;
+    lastCacheError: string | null;
+  };
+  recordCounts: Record<string, number>;
+}
+
+export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrations' | 'notifications' | 'audit-logs' }> = ({
+  section
+}) => {
+  const { currentUser } = useAuth();
+  const [analytics, setAnalytics] = useState<AnalyticsPerformance | null>(null);
+  const [services, setServices] = useState<IntegrationServiceHealth[]>([]);
+  const [intLogs, setIntLogs] = useState<IntegrationLog[]>([]);
+  const [catalystDb, setCatalystDb] = useState<CatalystDbStatus | null>(null);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadSection = async () => {
+    setLoading(true);
+    try {
+      if (section === 'reports') {
+        setAnalytics(await apiRequest<AnalyticsPerformance>('/analytics/performance'));
+      } else if (section === 'integrations') {
+        const [res, dbRes] = await Promise.all([
+          apiRequest<{ services: IntegrationServiceHealth[]; logs: IntegrationLog[] }>('/integrations/health'),
+          apiRequest<CatalystDbStatus>('/integrations/catalyst-db')
+        ]);
+        setServices(res.services);
+        setIntLogs(res.logs);
+        setCatalystDb(dbRes);
+      } else if (section === 'notifications') {
+        setNotifications(await apiRequest<NotificationItem[]>('/notifications'));
+      } else if (section === 'audit-logs') {
+        setAuditLogs(await apiRequest<AuditLogItem[]>('/audit/logs'));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, currentUser?.id]);
+
+  const handleRetryLog = async (id: string) => {
+    await apiRequest(`/integrations/logs/${id}/retry`, { method: 'POST', body: JSON.stringify({}) });
+    await loadSection();
+  };
+
+  const handleCatalystSync = async () => {
+    const res = await apiRequest<{ message: string }>('/integrations/catalyst-db/sync', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    setSyncMessage(res.message);
+    await loadSection();
+  };
+
+  const handleMarkRead = async (id: string) => {
+    await apiRequest(`/notifications/${id}/read`, { method: 'PATCH', body: JSON.stringify({}) });
+    await loadSection();
+  };
+
+  const handleMarkAllRead = async () => {
+    await apiRequest('/notifications/mark-all-read', { method: 'POST', body: JSON.stringify({}) });
+    await loadSection();
+  };
+
+  const handleDownloadCsv = async () => {
+    const base = window.location.hostname.includes('catalystserverless')
+      ? '/server/techcare_api/api/v1'
+      : '/api/v1';
+    const token = getAuthToken();
+    const res = await fetch(`${base}/analytics/export`, {
+      headers: token ? { 'X-TechCare-Token': token } : {}
+    });
+    const csv = await res.text();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'techcare360-tickets-report.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (loading) return <LoadingSkeleton rows={5} />;
+
+  if (section === 'reports' && analytics) {
+    const { kpis, byCategory, byPriority } = analytics;
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-blue-600" /> Support KPIs &amp; Zoho Analytics Reporting
+            </h1>
+            <p className="text-xs text-slate-500">Executive metrics: FRT, MTTR, FCR, SLA compliance, CSAT &amp; reopen rate</p>
+          </div>
+          {['super_admin', 'support_manager', 'management'].includes(currentUser?.roleKey || '') && (
+            <button
+              onClick={handleDownloadCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-blue-600"
+            >
+              <Download className="w-4 h-4" /> Export CSV Report
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard label="SLA Compliance" value={`${kpis.slaCompliancePercent}%`} sublabel={`${kpis.breachedTickets} breached`} icon={<BarChart3 className="w-5 h-5" />} accent="emerald" />
+          <KpiCard label="Mean Time to Resolve" value={`${kpis.avgMttrMins} mins`} sublabel={`Avg FRT ${kpis.avgFrtMins} mins`} icon={<Activity className="w-5 h-5" />} accent="blue" />
+          <KpiCard label="First Contact Resolution" value={`${kpis.fcrPercent}%`} sublabel={`Reopen rate ${kpis.reopenRatePercent}%`} icon={<ShieldCheck className="w-5 h-5" />} accent="indigo" />
+          <KpiCard label="Overall CSAT" value={`${kpis.csatScore} / 5.0`} sublabel={`Escalation rate ${kpis.escalationRatePercent}%`} icon={<BarChart3 className="w-5 h-5" />} accent="amber" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+            <h2 className="text-sm font-bold">Tickets by Category</h2>
+            {Object.entries(byCategory).map(([cat, count]) => (
+              <div key={cat} className="space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="font-medium">{cat}</span>
+                  <span className="font-bold">{count}</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-blue-600"
+                    style={{ width: `${Math.min(100, Math.round((count / Math.max(1, kpis.totalTickets)) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+            <h2 className="text-sm font-bold">Tickets by Priority</h2>
+            {Object.entries(byPriority).map(([prio, count]) => (
+              <div key={prio} className="space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="font-medium">{prio}</span>
+                  <span className="font-bold">{count}</span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-indigo-600"
+                    style={{ width: `${Math.min(100, Math.round((count / Math.max(1, kpis.totalTickets)) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === 'integrations') {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Activity className="w-5 h-5 text-blue-600" /> Zoho Ecosystem &amp; Catalyst Data Store Monitoring
+          </h1>
+          <p className="text-xs text-slate-500">
+            Track OAuth / adapter health, Zoho Catalyst Data Store synchronization, and reprocess failed sync events
+          </p>
+        </div>
+
+        {catalystDb && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Database className="w-5 h-5 text-blue-600" />
+                <div>
+                  <h2 className="text-sm font-bold">
+                    Zoho Catalyst Cloud Storage ({catalystDb.projectName} · .{catalystDb.dataCenter})
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Project ID: {catalystDb.projectId} · Cloud Cache:{' '}
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {catalystDb.cacheStorage?.active
+                        ? `Active (${catalystDb.cacheStorage.segmentName || 'Default'} · ${catalystDb.cacheStorage.writeCount} writes)`
+                        : 'Local / Standby'}
+                    </span>{' '}
+                    · Data Store Tables: {catalystDb.availableTables.length}/
+                    {catalystDb.expectedTables?.length || 19} · Synced Rows: {catalystDb.syncedRowCount}
+                  </p>
+                </div>
+              </div>
+              {currentUser?.roleKey === 'super_admin' && (
+                <button
+                  onClick={handleCatalystSync}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Persist &amp; Sync Catalyst DB
+                </button>
+              )}
+            </div>
+            {syncMessage && <p className="text-xs text-blue-600 dark:text-blue-400">{syncMessage}</p>}
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-center text-xs">
+              {Object.entries(catalystDb.recordCounts).map(([table, count]) => (
+                <div key={table} className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+                  <p className="text-[10px] text-slate-500 truncate">{table}</p>
+                  <p className="font-bold text-sm">{count}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {services.map((svc) => (
+            <div key={svc.serviceName} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-bold">{svc.serviceName}</p>
+                <p className="text-[11px] text-slate-500">{svc.mode} · {svc.pendingRetries} pending retries</p>
+              </div>
+              <StatusBadge status={svc.status} />
+            </div>
+          ))}
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th className="py-3 px-4">Service</th>
+                <th className="py-3 px-4">Operation</th>
+                <th className="py-3 px-4">Correlation ID</th>
+                <th className="py-3 px-4">HTTP</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {intLogs.map((log) => (
+                <tr key={log.id}>
+                  <td className="py-2.5 px-4 font-semibold">{log.serviceName}</td>
+                  <td className="py-2.5 px-4">{log.operation}</td>
+                  <td className="py-2.5 px-4 font-mono">{log.correlationId}</td>
+                  <td className="py-2.5 px-4">{log.httpStatus}</td>
+                  <td className="py-2.5 px-4"><StatusBadge status={log.status} /></td>
+                  <td className="py-2.5 px-4">
+                    {(log.status === 'PENDING_RETRY' || log.status === 'FAILED') &&
+                      currentUser?.roleKey === 'super_admin' && (
+                        <button
+                          onClick={() => handleRetryLog(log.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 text-white font-semibold"
+                        >
+                          <RefreshCw className="w-3 h-3" /> Retry Now
+                        </button>
+                      )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === 'notifications') {
+    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Bell className="w-5 h-5 text-blue-600" /> Notification Center
+          </h1>
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAllRead}
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+            >
+              Mark All Read ({unreadCount})
+            </button>
+          )}
+        </div>
+        {notifications.length === 0 ? (
+          <p className="text-xs text-slate-500">All caught up! No notifications for this user.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {notifications.map((n) => (
+              <div
+                key={n.id}
+                className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                  n.isRead
+                    ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-75'
+                    : 'bg-blue-50/60 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800'
+                }`}
+              >
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{n.title}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{n.message}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{new Date(n.createdAt).toLocaleString()}</p>
+                </div>
+                {!n.isRead && (
+                  <button
+                    onClick={() => handleMarkRead(n.id)}
+                    className="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white"
+                  >
+                    Mark Read
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <ShieldCheck className="w-5 h-5 text-blue-600" /> Security &amp; Audit Logs
+      </h1>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th className="py-3 px-4">Timestamp</th>
+              <th className="py-3 px-4">Actor</th>
+              <th className="py-3 px-4">Action</th>
+              <th className="py-3 px-4">Entity</th>
+              <th className="py-3 px-4">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {auditLogs.map((log) => (
+              <tr key={log.id}>
+                <td className="py-2.5 px-4 whitespace-nowrap text-slate-500">{new Date(log.createdAt).toLocaleString()}</td>
+                <td className="py-2.5 px-4 font-semibold">{log.actorName} ({log.actorRole})</td>
+                <td className="py-2.5 px-4 font-mono text-blue-600">{log.action}</td>
+                <td className="py-2.5 px-4">{log.entityType} #{log.entityId}</td>
+                <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">{log.details}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

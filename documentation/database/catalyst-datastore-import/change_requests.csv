@@ -1,0 +1,2 @@
+changeCode,title,changeType,requesterId,approvalStatus,scheduledWindow,rollbackPlan,createdAt
+"CHG-2026-004","Deploy Chrony NTP Post-Boot Health Gate across Auth Edge Pool","Emergency","usr-tech-3","Pending","2026-11-29 18:00 UTC","Revert LB health check target to /healthz-basic within 60 seconds.","2026-11-29T09:18:34.541Z"

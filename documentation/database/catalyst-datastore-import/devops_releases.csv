@@ -1,0 +1,3 @@
+id,version,service,deployedAt,status,linkedDefectCount,rollbackAvailable
+"rel-1","v2.5.0","Identity & SSO Gateway","2026-11-29T01:38:34.541Z","Degraded","2","true"
+"rel-2","v2.4.8","Customer Portal & API","2026-11-26T09:38:34.541Z","Stable","0","true"

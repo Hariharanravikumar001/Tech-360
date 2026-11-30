@@ -1,0 +1,4 @@
+id,name,triggerEvent,conditionSummary,actionSummary,isActive,executionCount
+"wf-1","Auto-Escalate Critical SLA at 85%","SLA_THRESHOLD_85","Priority == Critical OR Org.Tier == Enterprise","Alert Manager + Cliq War Room + Escalate Level 2","true","14"
+"wf-2","Low CSAT (<= 2 Stars) Manager Follow-Up","CSAT_SUBMITTED","Rating <= 2","Create Manager Follow-Up Task + Send Email Alert","true","3"
+"wf-3","Cluster Detection -> Major Incident Suggestion","RECURRING_TICKET_CLUSTER","Same Category/Subcategory across >= 2 Orgs","Flag Engineering Workbench Recommendation","true","5"

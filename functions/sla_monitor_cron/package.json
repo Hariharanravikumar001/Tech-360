@@ -1,0 +1,9 @@
+{
+	"name": "sla_monitor_cron",
+	"version": "1.0.0",
+	"main": "index.js",
+	"author": "hariharanravikumar2022@gmail.com",
+	"dependencies": {
+		"@zcatalyst/auth": "latest"
+	}
+}

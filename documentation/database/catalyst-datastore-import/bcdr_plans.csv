@@ -1,0 +1,3 @@
+planCode,serviceName,rpoMins,rtoMins,lastBackupStatus,nextDrillDate,owner
+"DRP-CORE-01","Identity & Customer Portal","15","60","Healthy","2026-12-15","Divya Menon"
+"DRP-DATA-02","Catalyst Data Store & Audit Archive","5","30","Healthy","2026-12-20","Rohan Kulkarni"

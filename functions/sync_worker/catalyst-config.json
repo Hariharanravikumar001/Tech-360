@@ -1,0 +1,11 @@
+{
+	"deployment": {
+		"name": "sync_worker",
+		"stack": "node18",
+		"type": "job",
+		"env_variables": {}
+	},
+	"execution": {
+		"main": "index.js"
+	}
+}

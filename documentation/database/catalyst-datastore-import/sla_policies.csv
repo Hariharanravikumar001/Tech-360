@@ -1,0 +1,6 @@
+policyName,organizationId,priority,firstResponseMins,resolutionMins,isActive
+"Global Critical SLA","null","Critical","15","240","true"
+"Global High SLA","null","High","30","480","true"
+"Global Medium SLA","null","Medium","240","1440","true"
+"Global Low SLA","null","Low","480","2880","true"
+"Acme Enterprise Priority Critical","org-2","Critical","10","180","true"

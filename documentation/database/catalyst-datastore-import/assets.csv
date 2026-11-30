@@ -1,0 +1,5 @@
+assetTag,organizationId,deviceType,modelName,serialNumber,osVersion,ownerName,warrantyExpiry,lifecycleStage,status
+"CI-ACME-FW01","org-2","Firewall","FortiGate 200F Cluster","FG200FTK2400192","FortiOS 7.4","Arjun Patel","2028-03-15","In Production","Operational"
+"CI-NOVA-VPN01","org-3","Router","Cisco Meraki MX85","Q2QN-8821-LM90","MX 18.2","Priya Sharma","2027-09-30","In Production","Degraded"
+"CI-AUTH-SRV02","org-1","Server","AWS ap-south-1b Auth Edge Node","EC2-I-0928174A","RHEL 9.3","Divya Menon","2029-01-01","In Production","Degraded"
+"CI-KIN-WMS01","org-4","SaaS App","Kinetic WMS Connector","LIC-KIN-2026-881","SaaS v4.1","Vikram Das","2027-06-30","In Production","Operational"

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /api/
+
+Sitemap: https://tech360-60091650180.development.catalystserverless.in/sitemap.xml

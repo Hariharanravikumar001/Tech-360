@@ -1,0 +1,4 @@
+errorCode,title,symptoms,workaround,permanentFix,status
+"KEDB-001","SAML Login Loop Due to Auth Node Clock Skew","401 invalid_assertion, SAML login loop, redirect back to IdP","Drain affected gateway node or set temporary SAML skew tolerance to 120s while syncing NTP.","Enable chrony post-boot health check in LB target group.","Active"
+"KEDB-002","504 Gateway Timeout on Large Settlement Webhook Batches","504 timeout, invoice webhook callback, batch settlement > 500 items","Throttle batch export size to 250 records per webhook trigger.","Scheduled composite index migration in Release 2.4.","Active"
+"KEDB-003","IKEv2 VPN 15-Minute Idle Disconnect","VPN disconnects every 15 minutes, IKEv2 tunnel drop, DPD timeout","Set Dead Peer Detection (DPD) keepalive to 30s and clamp TCP MSS to 1360.","Apply gateway firmware profile v4.2.8.","Resolved"

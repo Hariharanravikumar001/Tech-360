@@ -1,0 +1,3 @@
+id,name,serviceProvided,slaTargetPercent,currentUptimePercent,contractExpiry,status
+"vnd-1","Zoho Cloud & Desk Infrastructure","Ticketing, CRM, Catalyst & Remote Assist","99.9","99.96","2027-12-31","Healthy"
+"vnd-2","Apex Fiber ISP (Mumbai PoP)","Enterprise MPLS & VPN Peering","99.5","99.2","2027-04-30","Under Review"
