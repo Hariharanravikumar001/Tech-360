@@ -52,6 +52,7 @@ catalyst deploy --only "functions:techcare_api,functions:sla_monitor_cron,functi
 
 | Document | Scope | Link |
 | :--- | :--- | :--- |
+| **Client Project Handover** | Complete client-ready project details, roles, accounts, 25 modules, 14 Zoho integrations, QA summary & go-live checklist | [`CLIENT_PROJECT_DETAILS.md`](CLIENT_PROJECT_DETAILS.md) |
 | **System Architecture** | Catalyst runtime topology, authoritative ownership (Desk/CRM/Books), OAuth 2.0 & honest status rules | [`system-architecture.md`](documentation/architecture/system-architecture.md) |
 | **Zoho Setup & OAuth 2.0** | `TECH360` Catalyst setup, multi-DC OAuth, token vault, rate limits & webhook secrets | [`zoho-setup-and-oauth.md`](documentation/architecture/zoho-setup-and-oauth.md) |
 | **ER Diagram & DB Schema** | Mermaid ER diagram + 29 Catalyst Data Store tables & import CSVs | [`er-diagram-and-schema.md`](documentation/database/er-diagram-and-schema.md) |
