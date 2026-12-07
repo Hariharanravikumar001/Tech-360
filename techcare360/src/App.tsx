@@ -19,6 +19,7 @@ import { SettingsUsersPage } from './pages/SettingsUsersPage';
 import { ServiceCataloguePage } from './pages/ServiceCataloguePage';
 import { MonitoringAlertsPage } from './pages/MonitoringAlertsPage';
 import { EnterpriseOpsPage } from './pages/EnterpriseOpsPage';
+import { DemoStudioPage } from './pages/DemoStudioPage';
 import {
   DiagnosticsWorkbenchPage, BillingFinancePage, CustomerSuccessPage, OmnichannelChatPage
 } from './pages/SuiteOperationsPages';
@@ -44,7 +45,8 @@ const PUBLIC_MARKETING_ROUTES = new Set([
   '/docs',
   '/faq',
   '/status',
-  '/security'
+  '/security',
+  '/demo-studio'
 ]);
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -67,7 +69,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/docs': 'Documentation & Release Notes — TechCare 360',
   '/faq': 'Frequently Asked Questions — TechCare 360',
   '/status': 'System Status — TechCare 360',
-  '/security': 'Security & Data Governance — TechCare 360'
+  '/security': 'Security & Data Governance — TechCare 360',
+  '/demo-studio': 'Demo Videos & Screen Recorder (EN / Tamil) — TechCare 360'
 };
 
 const SECTION_TITLES: Record<NavSection, string> = {
@@ -95,6 +98,7 @@ const SECTION_TITLES: Record<NavSection, string> = {
   notifications: 'Notifications',
   'audit-logs': 'Security & Audit Logs',
   settings: 'Admin & RBAC',
+  'demo-studio': 'Demo Videos & Screen Recorder',
   profile: 'My Profile'
 };
 
@@ -216,6 +220,10 @@ const TechCareWorkspace: React.FC = () => {
       );
     }
 
+    if (publicPath === '/demo-studio') {
+      return <DemoStudioPage onNavigatePath={navigatePublic} />;
+    }
+
     if (PUBLIC_MARKETING_ROUTES.has(publicPath)) {
       return <PublicSubPages currentPath={publicPath} onNavigatePath={navigatePublic} />;
     }
@@ -275,6 +283,7 @@ const TechCareWorkspace: React.FC = () => {
         <GovernanceAnalyticsPage section={safeSection} />
       )}
       {safeSection === 'settings' && currentUser.roleKey === 'system_admin' && <SettingsUsersPage />}
+      {safeSection === 'demo-studio' && <DemoStudioPage embedded />}
       {safeSection === 'profile' && <ProfilePage />}
 
       <CreateTicketModal

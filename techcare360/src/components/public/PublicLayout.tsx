@@ -23,6 +23,7 @@ const PUBLIC_SEARCH_INDEX = [
   { title: 'Starter, Professional & Enterprise Pricing', path: '/pricing', category: 'Pricing' },
   { title: 'Implementation & API Documentation', path: '/docs', category: 'Resources' },
   { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Resources' },
+  { title: 'Role Demo Videos & Screen Recorder (EN / Tamil)', path: '/demo-studio', category: 'Resources' },
   { title: 'Live Service Availability & Status', path: '/status', category: 'Trust' },
   { title: 'Enterprise Security & Governance', path: '/security', category: 'Trust' }
 ];
@@ -64,6 +65,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       label: 'Resources',
       items: [
         { label: 'Documentation', path: '/docs' },
+        { label: 'Demo Videos & Screen Recorder', path: '/demo-studio' },
         { label: 'FAQs', path: '/faq' },
         { label: 'Security Architecture', path: '/security' }
       ]
@@ -273,6 +275,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             <p className="font-bold text-white uppercase tracking-wider text-[11px]">Resources</p>
             {[
               ['Documentation', '/docs'],
+              ['Demo Studio (EN + தமிழ்)', '/demo-studio'],
               ['AI Capabilities', '/ai'],
               ['Service Status', '/status'],
               ['FAQs', '/faq']

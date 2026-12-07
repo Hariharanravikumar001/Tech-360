@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Ticket, Building2, ShieldAlert, Wrench, Clock, AlertTriangle,
   Users, BookOpen, MonitorSmartphone, Server, GitPullRequest, BarChart3, Activity,
   Bell, ShieldCheck, Settings, UserCircle2, LogOut, Sun, Moon, Menu, X, ChevronRight, Search,
-  ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare
+  ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare, Video
 } from 'lucide-react';
 import { NavSection, NotificationItem, RoleKey } from '../../types/techcare';
 import { useAuth } from '../../context/AuthContext';
@@ -43,6 +43,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
   { id: 'audit-logs', label: 'Audit Logs', icon: <ShieldCheck className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'read_only_manager'] },
   { id: 'settings', label: 'Admin & RBAC', icon: <Settings className="w-4 h-4" />, roles: ['system_admin'] },
+  { id: 'demo-studio', label: 'Demo Videos & Recorder', icon: <Video className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
   { id: 'profile', label: 'My Profile', icon: <UserCircle2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] }
 ];
 
