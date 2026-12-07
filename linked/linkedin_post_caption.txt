@@ -1,0 +1,14 @@
+Excited to share TechCare 360 Enterprise — an integrated IT Service Management (ITSM) & Customer Support Operations platform built on Zoho Catalyst (Node.js 18 Functions, Cloud Cache, Web Hosting & 29-table Data Store schema) + React + TypeScript + Tailwind CSS!
+
+Key highlights demonstrated in this walkthrough:
+- 8 strictly isolated user roles (Customer, Support Agent L1, L2 Engineer, Team Lead, Customer Success Exec, Finance Exec, System Admin, Read-Only Manager)
+- Business-hours SLA engine with automatic 70% / 85% / 100% breach alerts
+- Tier-2 Endpoint Inspector (HTTP / OAuth), Major Incident War Room, 5-Whys RCA & Known Error Database (KEDB)
+- Zoho Books billing workflow with Finance draft-to-approval gates
+- Orchestration architecture spanning 14 Zoho ecosystem products with transparent LIVE / MOCKED / UNSUPPORTED health governance
+- Built-in Bilingual Demo Studio & Browser Screen Recorder (English + Tamil)
+
+Live Deployment: https://tech360-60091650180.development.catalystserverless.in/app/index.html
+GitHub Source: https://github.com/Hariharanravikumar001/Tech-360.git
+
+#ZohoCatalyst #ZohoDesk #ZohoCRM #ZohoBooks #ITSM #FullStackDevelopment #React #TypeScript #NodeJS #EnterpriseSoftware
