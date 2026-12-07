@@ -50,11 +50,15 @@ export const CustomersPage: React.FC<{ onOpenTicket: (id: string) => void }> = (
 
   const handleSyncCrm = async () => {
     if (!selectedOrgId) return;
-    const res = await apiRequest<{ synced: boolean; crmAccountId?: string }>(`/customers/${selectedOrgId}/sync-crm`, {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    setSyncMessage(res.synced ? `Zoho CRM synchronized (${res.crmAccountId}).` : 'Sync queued for retry.');
+    try {
+      const res = await apiRequest<{ synced: boolean; crmAccountId?: string }>(`/customers/${selectedOrgId}/sync-crm`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      setSyncMessage(res.synced ? `Zoho CRM synchronized (${res.crmAccountId}).` : 'Sync queued for retry.');
+    } catch (err) {
+      setSyncMessage(err instanceof Error ? err.message : 'CRM sync failed.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} />;

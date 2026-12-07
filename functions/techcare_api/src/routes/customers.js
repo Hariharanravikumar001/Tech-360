@@ -243,7 +243,7 @@ function createCustomersRouter(repo) {
   router.post(
     '/customers/:orgId/sync-crm',
     requireAuth,
-    requireRoles(ROLES.SUPER_ADMIN, ROLES.SUPPORT_MANAGER),
+    requireRoles(ROLES.SUPER_ADMIN, ROLES.SUPPORT_MANAGER, ROLES.CUSTOMER_SUCCESS_EXEC),
     async (req, res, next) => {
       try {
         const org = repo.findOrganizationById(req.params.orgId);

@@ -4,6 +4,7 @@ import { EscalationRecord, TechnicianWorkload } from '../types/techcare';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSkeleton, PriorityPill, SlaCountdownBadge, StatusBadge } from '../components/common/Badges';
+import { useToast } from '../components/common/MotionPrimitives';
 
 interface SlaDashboardResponse {
   summary: { totalTracked: number; breachedCount: number; atRiskCount: number; complianceRate: number };
@@ -37,6 +38,7 @@ export const SlaWorkforcePage: React.FC<{ initialTab?: 'sla' | 'escalations' | '
   initialTab = 'sla'
 }) => {
   const { currentUser } = useAuth();
+  const { pushToast } = useToast();
   const [tab, setTab] = useState<'sla' | 'escalations' | 'technicians'>(initialTab);
   const [slaData, setSlaData] = useState<SlaDashboardResponse | null>(null);
   const [policies, setPolicies] = useState<SlaPolicy[]>([]);
@@ -83,54 +85,71 @@ export const SlaWorkforcePage: React.FC<{ initialTab?: 'sla' | 'escalations' | '
   const isManagerOrAdmin = ['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '');
   const isAdmin = currentUser?.roleKey === 'system_admin';
 
-  const handleRunSweep = async () => {
-    const res = await apiRequest<{ triggeredEvents: Array<{ ticketNumber: string; threshold: number }> }>('/sla/sweep', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    setSweepMsg(`SLA sweep completed (${res.triggeredEvents.length} threshold events fired).`);
-    await loadData();
+  const runSafe = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Action failed.', 'error');
+    }
   };
 
-  const handleCreatePolicy = async (e: React.FormEvent) => {
+  const handleRunSweep = () =>
+    runSafe(async () => {
+      const res = await apiRequest<{ triggeredEvents: Array<{ ticketNumber: string; threshold: number }> }>('/sla/sweep', {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      setSweepMsg(`SLA sweep completed (${res.triggeredEvents.length} threshold events fired).`);
+      await loadData();
+    });
+
+  const handleCreatePolicy = (e: React.FormEvent) => {
     e.preventDefault();
     if (!polName.trim()) return;
-    await apiRequest('/sla/policies', {
-      method: 'POST',
-      body: JSON.stringify({
-        policyName: polName,
-        priority: polPrio,
-        firstResponseMins: Number(polFrt),
-        resolutionMins: Number(polRes)
-      })
+    return runSafe(async () => {
+      await apiRequest('/sla/policies', {
+        method: 'POST',
+        body: JSON.stringify({
+          policyName: polName,
+          priority: polPrio,
+          firstResponseMins: Number(polFrt),
+          resolutionMins: Number(polRes)
+        })
+      });
+      setPolName('');
+      pushToast('SLA policy saved.', 'success');
+      await loadData();
     });
-    setPolName('');
-    await loadData();
   };
 
-  const handleDecision = async (id: string, decision: 'Approved' | 'Rejected') => {
-    await apiRequest(`/escalations/${id}/decision`, {
-      method: 'PATCH',
-      body: JSON.stringify({ decision })
+  const handleDecision = (id: string, decision: 'Approved' | 'Rejected') =>
+    runSafe(async () => {
+      await apiRequest(`/escalations/${id}/decision`, {
+        method: 'PATCH',
+        body: JSON.stringify({ decision })
+      });
+      pushToast(`Escalation ${decision.toLowerCase()}.`, 'success');
+      await loadData();
     });
-    await loadData();
-  };
 
-  const handleAvailability = async (techId: string, availability: string) => {
-    await apiRequest(`/technicians/${techId}/availability`, {
-      method: 'PATCH',
-      body: JSON.stringify({ availability })
+  const handleAvailability = (techId: string, availability: string) =>
+    runSafe(async () => {
+      await apiRequest(`/technicians/${techId}/availability`, {
+        method: 'PATCH',
+        body: JSON.stringify({ availability })
+      });
+      pushToast('Technician availability updated.', 'success');
+      await loadData();
     });
-    await loadData();
-  };
 
-  const handleSimulateRouting = async () => {
-    const ranked = await apiRequest<RankedCandidate[]>('/technicians/recommend', {
-      method: 'POST',
-      body: JSON.stringify({ category: simCategory, subcategory: simSubcat, subject: `${simCategory} ${simSubcat}`, priority: 'High' })
+  const handleSimulateRouting = () =>
+    runSafe(async () => {
+      const ranked = await apiRequest<RankedCandidate[]>('/technicians/recommend', {
+        method: 'POST',
+        body: JSON.stringify({ category: simCategory, subcategory: simSubcat, subject: `${simCategory} ${simSubcat}`, priority: 'High' })
+      });
+      setSimResults(ranked);
     });
-    setSimResults(ranked);
-  };
 
   if (loading) return <LoadingSkeleton rows={5} />;
 

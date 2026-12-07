@@ -4,6 +4,7 @@ import { Incident, KnownError, ProblemRecord } from '../types/techcare';
 import { apiRequest, apiRequestWithMeta } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSkeleton, PriorityPill, StatusBadge } from '../components/common/Badges';
+import { useToast } from '../components/common/MotionPrimitives';
 
 interface DefectRecord {
   id: string;
@@ -17,6 +18,7 @@ interface DefectRecord {
 
 export const IncidentsProblemsPage: React.FC<{ initialTab?: 'incidents' | 'problems' }> = ({ initialTab = 'incidents' }) => {
   const { currentUser } = useAuth();
+  const { pushToast } = useToast();
   const [tab, setTab] = useState<'incidents' | 'problems' | 'kedb' | 'defects'>(initialTab);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [clusters, setClusters] = useState<Array<{ clusterKey: string; ticketNumbers: string[]; suggestion: string }>>([]);
@@ -91,155 +93,180 @@ export const IncidentsProblemsPage: React.FC<{ initialTab?: 'incidents' | 'probl
 
   const canEdit = ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
 
-  const handleCreateIncident = async (e: React.FormEvent) => {
+  const safeExec = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Operation failed.', 'error');
+    }
+  };
+
+  const handleCreateIncident = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newIncTitle.trim()) return;
-    await apiRequest('/incidents', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newIncTitle,
-        description: newIncDesc || 'Investigating multi-customer incident.',
-        severity: newIncSeverity,
-        isMajor: true
-      })
+    return safeExec(async () => {
+      await apiRequest('/incidents', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newIncTitle,
+          description: newIncDesc || 'Investigating multi-customer incident.',
+          severity: newIncSeverity,
+          isMajor: true
+        })
+      });
+      setNewIncTitle('');
+      setNewIncDesc('');
+      setStatusBanner('Major Incident War Room opened.');
+      await loadAll();
     });
-    setNewIncTitle('');
-    setNewIncDesc('');
-    setStatusBanner('Major Incident War Room opened.');
-    await loadAll();
   };
 
-  const handlePromoteCluster = async (cluster: { clusterKey: string; ticketNumbers: string[]; suggestion: string }) => {
-    await apiRequest('/incidents', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: `Recurring Cluster: ${cluster.clusterKey}`,
-        description: cluster.suggestion,
-        severity: 'SEV2',
-        isMajor: true,
-        affectedService: cluster.clusterKey,
-        linkedTicketIds: cluster.ticketNumbers
-      })
+  const handlePromoteCluster = (cluster: { clusterKey: string; ticketNumbers: string[]; suggestion: string }) =>
+    safeExec(async () => {
+      await apiRequest('/incidents', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: `Recurring Cluster: ${cluster.clusterKey}`,
+          description: cluster.suggestion,
+          severity: 'SEV2',
+          isMajor: true,
+          affectedService: cluster.clusterKey,
+          linkedTicketIds: cluster.ticketNumbers
+        })
+      });
+      setStatusBanner(`Promoted ${cluster.clusterKey} cluster into Major Incident War Room.`);
+      await loadAll();
     });
-    setStatusBanner(`Promoted ${cluster.clusterKey} cluster into Major Incident War Room.`);
-    await loadAll();
-  };
 
-  const handleIncidentStatus = async (incidentId: string, status: string) => {
-    await apiRequest(`/incidents/${incidentId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status })
+  const handleIncidentStatus = (incidentId: string, status: string) =>
+    safeExec(async () => {
+      await apiRequest(`/incidents/${incidentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      await loadAll();
     });
-    await loadAll();
-  };
 
-  const handlePostWarRoom = async (incidentId: string) => {
+  const handlePostWarRoom = (incidentId: string) => {
     const note = warRoomNotes[incidentId] || '';
     if (!note.trim()) return;
-    await apiRequest(`/incidents/${incidentId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ warRoomNote: note })
+    return safeExec(async () => {
+      await apiRequest(`/incidents/${incidentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ warRoomNote: note })
+      });
+      setWarRoomNotes((prev) => ({ ...prev, [incidentId]: '' }));
+      await loadAll();
     });
-    setWarRoomNotes((prev) => ({ ...prev, [incidentId]: '' }));
-    await loadAll();
   };
 
-  const handleLinkTicket = async (incidentId: string) => {
+  const handleLinkTicket = (incidentId: string) => {
     const val = (linkTicketInputs[incidentId] || '').trim();
     if (!val) return;
-    await apiRequest(`/incidents/${incidentId}/link-tickets`, {
-      method: 'POST',
-      body: JSON.stringify({ deskTicketIds: [val] })
+    return safeExec(async () => {
+      await apiRequest(`/incidents/${incidentId}/link-tickets`, {
+        method: 'POST',
+        body: JSON.stringify({ deskTicketIds: [val] })
+      });
+      setLinkTicketInputs((prev) => ({ ...prev, [incidentId]: '' }));
+      await loadAll();
     });
-    setLinkTicketInputs((prev) => ({ ...prev, [incidentId]: '' }));
-    await loadAll();
   };
 
-  const handleCreateProblem = async (e: React.FormEvent) => {
+  const handleCreateProblem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPrbTitle.trim()) return;
-    await apiRequest('/problems', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newPrbTitle,
-        category: newPrbCategory,
-        createProjectsTask: createProjTask
-      })
+    return safeExec(async () => {
+      await apiRequest('/problems', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newPrbTitle,
+          category: newPrbCategory,
+          createProjectsTask: createProjTask
+        })
+      });
+      setNewPrbTitle('');
+      setStatusBanner('Problem record created.');
+      await loadAll();
     });
-    setNewPrbTitle('');
-    setStatusBanner('Problem record created.');
-    await loadAll();
   };
 
-  const handleSubmitRca = async (e: React.FormEvent) => {
+  const handleSubmitRca = (e: React.FormEvent) => {
     e.preventDefault();
     if (!rcaProblemId || !rcaFindings.trim() || !rcaCorrective.trim()) return;
-    await apiRequest('/rca', {
-      method: 'POST',
-      body: JSON.stringify({
-        problemId: rcaProblemId,
-        findings: rcaFindings,
-        fiveWhys: [rcaWhy1, rcaWhy2, rcaWhy3].filter((w) => w.trim().length > 0),
-        correctiveAction: rcaCorrective,
-        preventiveAction: rcaPreventive
-      })
+    return safeExec(async () => {
+      await apiRequest('/rca', {
+        method: 'POST',
+        body: JSON.stringify({
+          problemId: rcaProblemId,
+          findings: rcaFindings,
+          fiveWhys: [rcaWhy1, rcaWhy2, rcaWhy3].filter((w) => w.trim().length > 0),
+          correctiveAction: rcaCorrective,
+          preventiveAction: rcaPreventive
+        })
+      });
+      setRcaProblemId(null);
+      setRcaFindings('');
+      setRcaWhy1('');
+      setRcaWhy2('');
+      setRcaWhy3('');
+      setRcaCorrective('');
+      setRcaPreventive('');
+      setStatusBanner('5-Whys Root Cause Analysis saved.');
+      await loadAll();
     });
-    setRcaProblemId(null);
-    setRcaFindings('');
-    setRcaWhy1('');
-    setRcaWhy2('');
-    setRcaWhy3('');
-    setRcaCorrective('');
-    setRcaPreventive('');
-    setStatusBanner('5-Whys Root Cause Analysis saved.');
-    await loadAll();
   };
 
-  const handleCreateKedb = async (e: React.FormEvent) => {
+  const handleCreateKedb = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newKedbTitle.trim() || !newKedbSymptoms.trim() || !newKedbWorkaround.trim()) return;
-    await apiRequest('/known-errors', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newKedbTitle,
-        symptoms: newKedbSymptoms,
-        workaround: newKedbWorkaround,
-        permanentFix: newKedbFix
-      })
+    return safeExec(async () => {
+      await apiRequest('/known-errors', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newKedbTitle,
+          symptoms: newKedbSymptoms,
+          workaround: newKedbWorkaround,
+          permanentFix: newKedbFix
+        })
+      });
+      setNewKedbTitle('');
+      setNewKedbSymptoms('');
+      setNewKedbWorkaround('');
+      setNewKedbFix('');
+      setStatusBanner('Published new Known Error (KEDB) entry.');
+      await loadAll();
     });
-    setNewKedbTitle('');
-    setNewKedbSymptoms('');
-    setNewKedbWorkaround('');
-    setNewKedbFix('');
-    setStatusBanner('Published new Known Error (KEDB) entry.');
-    await loadAll();
   };
 
-  const handleCreateDefect = async (e: React.FormEvent) => {
+  const handleCreateDefect = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDefTitle.trim() || !newDefRepro.trim()) return;
-    await apiRequest('/defects', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: newDefTitle,
-        deskTicketId: newDefTicket,
-        reproSteps: newDefRepro,
-        environmentSnapshot: newDefEnv
-      })
+    return safeExec(async () => {
+      await apiRequest('/defects', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newDefTitle,
+          deskTicketId: newDefTicket,
+          reproSteps: newDefRepro,
+          environmentSnapshot: newDefEnv
+        })
+      });
+      setNewDefTitle('');
+      setNewDefRepro('');
+      setStatusBanner('Product defect logged and linked to Zoho Projects.');
+      await loadAll();
     });
-    setNewDefTitle('');
-    setNewDefRepro('');
-    setStatusBanner('Product defect logged and linked to Zoho Projects.');
-    await loadAll();
   };
 
-  const handleAdvanceDefect = async (defectId: string, verificationStatus: string) => {
-    await apiRequest(`/defects/${defectId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ verificationStatus })
+  const handleAdvanceDefect = (defectId: string, verificationStatus: string) =>
+    safeExec(async () => {
+      await apiRequest(`/defects/${defectId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ verificationStatus })
+      });
+      await loadAll();
     });
-    await loadAll();
-  };
 
   if (loading) return <LoadingSkeleton rows={5} />;
 

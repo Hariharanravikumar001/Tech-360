@@ -32,6 +32,7 @@ export const ServiceCataloguePage: React.FC = () => {
   const [justification, setJustification] = useState('');
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -40,6 +41,8 @@ export const ServiceCataloguePage: React.FC = () => {
       setItems(res.items);
       setRequests(res.requests);
       if (!selectedItemId && res.items[0]) setSelectedItemId(res.items[0].id);
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to load service catalogue.');
     } finally {
       setLoading(false);
     }
@@ -55,21 +58,31 @@ export const ServiceCataloguePage: React.FC = () => {
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItemId || !justification.trim()) return;
-    await apiRequest('/service-catalogue/requests', {
-      method: 'POST',
-      body: JSON.stringify({ catalogItemId: selectedItemId, justification })
-    });
-    setJustification('');
-    setMsg('Service request submitted.');
-    await loadData();
+    setErrMsg(null);
+    try {
+      await apiRequest('/service-catalogue/requests', {
+        method: 'POST',
+        body: JSON.stringify({ catalogItemId: selectedItemId, justification })
+      });
+      setJustification('');
+      setMsg('Service request submitted.');
+      await loadData();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to submit service request.');
+    }
   };
 
   const handleDecision = async (id: string, decision: 'Approved' | 'Rejected') => {
-    await apiRequest(`/service-catalogue/requests/${id}/decision`, {
-      method: 'PATCH',
-      body: JSON.stringify({ decision })
-    });
-    await loadData();
+    setErrMsg(null);
+    try {
+      await apiRequest(`/service-catalogue/requests/${id}/decision`, {
+        method: 'PATCH',
+        body: JSON.stringify({ decision })
+      });
+      await loadData();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to process request decision.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} />;
@@ -85,6 +98,11 @@ export const ServiceCataloguePage: React.FC = () => {
         </p>
       </div>
 
+      {errMsg && (
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs">
+          {errMsg}
+        </div>
+      )}
       {msg && (
         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {msg}

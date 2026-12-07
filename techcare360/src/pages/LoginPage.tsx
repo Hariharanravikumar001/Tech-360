@@ -54,50 +54,64 @@ export const LoginPage: React.FC<Props> = ({
     e.preventDefault();
     setError(null);
     setRecNotice(null);
-    const res = await apiRequest<{ message: string; sandboxRecoveryToken?: string }>('/auth/forgot-password', {
-      method: 'POST',
-      body: JSON.stringify({ email: recEmail })
-    });
-    if (res.sandboxRecoveryToken) setRecToken(res.sandboxRecoveryToken);
-    setRecNotice(res.sandboxRecoveryToken ? `${res.message} Sandbox token prefilled below.` : res.message);
+    try {
+      const res = await apiRequest<{ message: string; sandboxRecoveryToken?: string }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: recEmail })
+      });
+      if (res.sandboxRecoveryToken) setRecToken(res.sandboxRecoveryToken);
+      setRecNotice(res.sandboxRecoveryToken ? `${res.message} Sandbox token prefilled below.` : res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to request password reset.');
+    }
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    await apiRequest('/auth/reset-password', {
-      method: 'POST',
-      body: JSON.stringify({ token: recToken, newPassword: recPassword })
-    });
-    setRecoveryMode('none');
-    setRecNotice(null);
-    setEmail(recEmail);
-    setPassword('');
-    setError(null);
-    alert('Password updated! Please sign in with your new password.');
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token: recToken, newPassword: recPassword })
+      });
+      setRecoveryMode('none');
+      setRecNotice('Password updated cleanly! You can now sign in with your new password.');
+      setEmail(recEmail);
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset password.');
+    }
   };
 
   const handleRequestVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setRecNotice(null);
-    const res = await apiRequest<{ message: string; sandboxVerificationToken?: string }>('/auth/send-verification', {
-      method: 'POST',
-      body: JSON.stringify({ email: recEmail })
-    });
-    if (res.sandboxVerificationToken) setRecToken(res.sandboxVerificationToken);
-    setRecNotice(res.sandboxVerificationToken ? `${res.message} Token prefilled below.` : res.message);
+    try {
+      const res = await apiRequest<{ message: string; sandboxVerificationToken?: string }>('/auth/send-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email: recEmail })
+      });
+      if (res.sandboxVerificationToken) setRecToken(res.sandboxVerificationToken);
+      setRecNotice(res.sandboxVerificationToken ? `${res.message} Token prefilled below.` : res.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send verification token.');
+    }
   };
 
   const handleVerifyEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    await apiRequest('/auth/verify-email', {
-      method: 'POST',
-      body: JSON.stringify({ token: recToken })
-    });
-    setRecoveryMode('none');
-    setRecNotice(null);
+    try {
+      await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ token: recToken })
+      });
+      setRecoveryMode('none');
+      setRecNotice('Email verified successfully. Please sign in.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Email verification failed.');
+    }
   };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
@@ -180,9 +194,9 @@ export const LoginPage: React.FC<Props> = ({
             </div>
           </div>
 
-          {successBanner && (
+          {(successBanner || (recoveryMode === 'none' && recNotice)) && (
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" /> {successBanner}
+              <CheckCircle2 className="w-4 h-4 shrink-0" /> {recNotice || successBanner}
             </div>
           )}
 

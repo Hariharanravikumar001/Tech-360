@@ -46,6 +46,11 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'profile', label: 'My Profile', icon: <UserCircle2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] }
 ];
 
+export function isSectionAllowedForRole(section: NavSection, role: RoleKey): boolean {
+  const item = ALL_NAV_ITEMS.find((i) => i.id === section);
+  return Boolean(item && item.roles.includes(role));
+}
+
 interface Props {
   activeSection: NavSection;
   onSelectSection: (section: NavSection) => void;
@@ -228,7 +233,7 @@ export const AppShell: React.FC<Props> = ({
                 className="pl-8 pr-3 py-1 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 w-56"
               />
               {searchResults && (
-                <div className="absolute right-0 mt-1.5 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-3 z-50 space-y-2 text-xs">
+                <div className="fixed sm:absolute left-4 right-4 sm:left-0 lg:left-auto lg:right-0 mt-1.5 sm:w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-3 z-50 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-500">Search Results</span>
                     <button onClick={() => setGlobalQuery('')} className="text-slate-400 hover:text-slate-700">Clear</button>

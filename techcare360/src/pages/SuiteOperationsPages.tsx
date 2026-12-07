@@ -35,6 +35,8 @@ export const DiagnosticsWorkbenchPage: React.FC = () => {
       ]);
       setPlaybooks(pbs);
       setRuns(rns);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to load diagnostic playbooks.', 'error');
     } finally {
       setLoading(false);
     }
@@ -42,37 +44,46 @@ export const DiagnosticsWorkbenchPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleInspect = async () => {
-    const res = await apiRequest<{ recommendations: string[] }>('/diagnostics/inspect-endpoint', {
-      method: 'POST',
-      body: JSON.stringify({ diagnosticType: category, statusCode, target: targetHost, oauthDc })
-    });
-    setInspectorHints(res.recommendations);
+    try {
+      const res = await apiRequest<{ recommendations: string[] }>('/diagnostics/inspect-endpoint', {
+        method: 'POST',
+        body: JSON.stringify({ diagnosticType: category, statusCode, target: targetHost, oauthDc })
+      });
+      setInspectorHints(res.recommendations);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Endpoint inspection failed.', 'error');
+    }
   };
 
   const handleLogRun = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest('/diagnostics/runs', {
-      method: 'POST',
-      body: JSON.stringify({
-        category,
-        title,
-        targetEndpointOrHost: targetHost,
-        ticketId: ticketRef || null,
-        findingsSummary: findings,
-        checklistSteps: (playbooks.find((p) => p.category === category)?.steps || []).map((s) => ({
-          step: s,
-          passed: true,
-          observation: 'Verified during diagnostic run'
-        }))
-      })
-    });
-    setTitle('');
-    setFindings('');
-    pushToast('Diagnostic run saved to Catalyst record.', 'success');
-    await loadData();
+    try {
+      await apiRequest('/diagnostics/runs', {
+        method: 'POST',
+        body: JSON.stringify({
+          category,
+          title,
+          targetEndpointOrHost: targetHost,
+          ticketId: ticketRef || null,
+          findingsSummary: findings,
+          checklistSteps: (playbooks.find((p) => p.category === category)?.steps || []).map((s) => ({
+            step: s,
+            passed: true,
+            observation: 'Verified during diagnostic run'
+          }))
+        })
+      });
+      setTitle('');
+      setFindings('');
+      pushToast('Diagnostic run saved to Catalyst record.', 'success');
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to save diagnostic run.', 'error');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} label="Loading diagnostic playbooks..." />;
@@ -205,14 +216,21 @@ export const BillingFinancePage: React.FC = () => {
   const [desc, setDesc] = useState('');
   const [amount, setAmount] = useState(12500);
 
+  const canViewBilling = ['finance_exec', 'system_admin', 'customer_success_exec', 'read_only_manager', 'customer'].includes(currentUser?.roleKey || '');
   const canManage = ['finance_exec', 'system_admin'].includes(currentUser?.roleKey || '');
 
   const loadData = async () => {
+    if (!canViewBilling) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const calls: Promise<unknown>[] = [apiRequest<ServiceInvoice[]>('/billing/invoices').then(setInvoices)];
       if (canManage) calls.push(apiRequest<Organization[]>('/organizations').then(setOrgs));
       await Promise.all(calls);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to load billing invoices.', 'error');
     } finally {
       setLoading(false);
     }
@@ -225,27 +243,39 @@ export const BillingFinancePage: React.FC = () => {
 
   const handleCreateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest('/billing/invoices', {
-      method: 'POST',
-      body: JSON.stringify({ organizationId: orgId, description: desc, amount })
-    });
-    setDesc('');
-    pushToast('Draft service invoice created.', 'success');
-    await loadData();
+    try {
+      await apiRequest('/billing/invoices', {
+        method: 'POST',
+        body: JSON.stringify({ organizationId: orgId, description: desc, amount })
+      });
+      setDesc('');
+      pushToast('Draft service invoice created.', 'success');
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to create draft invoice.', 'error');
+    }
   };
 
   const handleConfirmApprove = async () => {
     if (!approveTarget) return;
-    await apiRequest(`/billing/invoices/${approveTarget.id}/approve`, { method: 'POST', body: JSON.stringify({}) });
-    pushToast(`Approved ${approveTarget.invoiceNumber} & dispatched Zoho Books sync.`, 'success');
-    setApproveTarget(null);
-    await loadData();
+    try {
+      await apiRequest(`/billing/invoices/${approveTarget.id}/approve`, { method: 'POST', body: JSON.stringify({}) });
+      pushToast(`Approved ${approveTarget.invoiceNumber} & dispatched Zoho Books sync.`, 'success');
+      setApproveTarget(null);
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to approve invoice.', 'error');
+    }
   };
 
   const handleStatusChange = async (id: string, status: 'Issued' | 'Paid') => {
-    await apiRequest(`/billing/invoices/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-    pushToast(`Invoice updated to ${status}.`, 'success');
-    await loadData();
+    try {
+      await apiRequest(`/billing/invoices/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      pushToast(`Invoice updated to ${status}.`, 'success');
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to update invoice status.', 'error');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={4} label="Loading service invoices..." />;
@@ -341,6 +371,8 @@ export const CustomerSuccessPage: React.FC = () => {
     setLoading(true);
     try {
       setAccounts(await apiRequest('/customer-success/accounts'));
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to load customer success accounts.', 'error');
     } finally {
       setLoading(false);
     }
@@ -348,14 +380,19 @@ export const CustomerSuccessPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const canRecalc = ['customer_success_exec', 'support_team_lead', 'system_admin'].includes(currentUser?.roleKey || '');
 
   const handleRecalc = async (orgId: string) => {
-    await apiRequest(`/customer-success/accounts/${orgId}/recalculate`, { method: 'POST', body: JSON.stringify({}) });
-    pushToast('Customer health score recalculated from live SLA & CSAT rules.', 'success');
-    await loadData();
+    try {
+      await apiRequest(`/customer-success/accounts/${orgId}/recalculate`, { method: 'POST', body: JSON.stringify({}) });
+      pushToast('Customer health score recalculated from live SLA & CSAT rules.', 'success');
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to recalculate health score.', 'error');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={4} label="Evaluating customer health metrics..." />;
@@ -428,6 +465,8 @@ export const OmnichannelChatPage: React.FC<{ onTicketCreated?: () => void }> = (
     setLoading(true);
     try {
       setEvents(await apiRequest('/omnichannel/events'));
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to load omnichannel events.', 'error');
     } finally {
       setLoading(false);
     }
@@ -435,29 +474,38 @@ export const OmnichannelChatPage: React.FC<{ onTicketCreated?: () => void }> = (
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await apiRequest<ChannelEvent>('/omnichannel/chat', {
-      method: 'POST',
-      body: JSON.stringify({ summary: message, channel, convertToTicket })
-    });
-    setMessage('');
-    pushToast(res.linkedTicketNumber ? `Logged & converted to ticket ${res.linkedTicketNumber}` : 'Channel event recorded.', 'success');
-    if (onTicketCreated && res.linkedTicketNumber) onTicketCreated();
-    await loadData();
+    try {
+      const res = await apiRequest<ChannelEvent>('/omnichannel/chat', {
+        method: 'POST',
+        body: JSON.stringify({ summary: message, channel, convertToTicket })
+      });
+      setMessage('');
+      pushToast(res.linkedTicketNumber ? `Logged & converted to ticket ${res.linkedTicketNumber}` : 'Channel event recorded.', 'success');
+      if (onTicketCreated && res.linkedTicketNumber) onTicketCreated();
+      await loadData();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to send omnichannel message.', 'error');
+    }
   };
 
   const handleSendCliq = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest('/collaboration/cliq-alert', {
-      method: 'POST',
-      body: JSON.stringify({ title: cliqTitle, message: cliqMsg })
-    });
-    setCliqTitle('');
-    setCliqMsg('');
-    pushToast('Zoho Cliq channel alert dispatched.', 'success');
+    try {
+      await apiRequest('/collaboration/cliq-alert', {
+        method: 'POST',
+        body: JSON.stringify({ title: cliqTitle, message: cliqMsg })
+      });
+      setCliqTitle('');
+      setCliqMsg('');
+      pushToast('Zoho Cliq channel alert dispatched.', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to dispatch Cliq alert.', 'error');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={4} label="Loading omnichannel conversations..." />;

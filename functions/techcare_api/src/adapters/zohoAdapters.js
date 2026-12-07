@@ -226,11 +226,22 @@ function createAssistSession(repo, { ticket, technicianUser, customerUser }) {
     mode: isLive ? 'LIVE_OAUTH' : 'SANDBOX_ADAPTER'
   });
   return {
+    id: `rem-${Date.now()}`,
     assistSessionId: sessionId,
+    deskTicketId: ticket.deskTicketId,
+    ticketNumber: ticket.ticketNumber,
+    organizationId: ticket.organizationId,
+    technicianUserId: technicianUser.id,
+    customerUserId: customerUser ? customerUser.id : ticket.requesterUserId || null,
+    status: 'Awaiting Consent',
+    customerConsented: false,
+    consentedAt: null,
     joinUrl: `https://assist.zoho.in/session/${sessionId}`,
+    resolutionNotes: '',
     technicianEmail: technicianUser.email,
     customerEmail: customerUser ? customerUser.email : null,
-    mode: isLive ? 'CONFIGURED' : 'MOCKED'
+    mode: isLive ? 'CONFIGURED' : 'MOCKED',
+    createdAt: new Date().toISOString()
   };
 }
 

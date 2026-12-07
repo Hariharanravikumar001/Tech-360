@@ -78,13 +78,13 @@ const FAQS = [
   ['Does it support SLA management?', 'Yes. Policies support priority and customer-specific targets, business-hours/holiday calendars, pause rules, and automated 70%/85%/100% escalation thresholds.'],
   ['Can customers track their support tickets?', 'Yes. Authenticated customers enter an isolated Customer Self-Service Portal showing only their own organization’s tickets, public replies, SLA targets, and Knowledge Base articles.'],
   ['Does TechCare 360 support remote troubleshooting?', 'Yes. Technicians can initiate Zoho Assist remote support sessions linked to tickets, requiring explicit customer consent before access is granted.'],
-  ['Which Zoho products can be integrated?', 'TechCare 360 is architected to orchestrate Zoho Catalyst, Desk, CRM, Analytics, Projects, Assist, SalesIQ, Cliq, Mail, WorkDrive, Flow, and Forms.'],
+  ['Which Zoho products can be integrated?', 'TechCare 360 orchestrates 14 Zoho products: Catalyst, Desk, CRM, Analytics, Books, SalesIQ, Assist, Cliq, WorkDrive, Forms, Mail, Projects, Flow, and Sign with explicit status monitoring.'],
   ['Does it support multiple organizations?', 'Yes. Multi-tenant organization isolation ensures users in Organization A can never access Organization B tickets, assets, or reports.'],
   ['Is the platform mobile responsive?', 'Yes. Every public marketing page and authenticated dashboard adapts cleanly across desktop, laptop, tablet, and mobile browsers.'],
-  ['Does it support AI-powered troubleshooting?', 'Yes. An advisory AI Support Copilot provides error explanations, similar historical tickets, KEDB matches, investigation checklists, and response drafts requiring human verification.'],
-  ['How does TechCare 360 protect customer data?', 'Through salted scrypt password hashing, signed session tokens, role-based access control, organization-level isolation, internal-note stripping, and audit logs.'],
-  ['Can workflows be customized?', 'Yes. Administrators and managers can configure trigger-condition-action automation rules and approval workflows.'],
-  ['Does it provide real-time dashboards?', 'Yes. Each of the 6 roles gets a dedicated dashboard with live SLA countdowns, ticket queues, and operational KPIs.'],
+  ['Does it support AI-powered troubleshooting?', 'TechCare 360 provides transparent rule-based symptom matching, KEDB recommendations, and troubleshooting checklists without making unsupported AI claims.'],
+  ['How does TechCare 360 protect customer data?', 'Through salted scrypt password hashing, signed session tokens, 8-role access control, organization-level isolation, internal-note stripping, and audit logs.'],
+  ['Can workflows be customized?', 'Yes. Administrators and team leads can configure trigger-condition-action automation rules and approval workflows.'],
+  ['Does it provide real-time dashboards?', 'Yes. Each of the 8 roles gets a dedicated dashboard with live SLA countdowns, ticket queues, billing controls, and operational KPIs.'],
   ['Can the platform scale with business growth?', 'Yes. Its modular Catalyst serverless architecture separates APIs, cron monitors, and async retry workers for scalable operations.']
 ];
 

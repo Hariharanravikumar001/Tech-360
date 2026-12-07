@@ -37,6 +37,7 @@ export const MonitoringAlertsPage: React.FC = () => {
   const [suppressedTotal, setSuppressedTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -45,6 +46,8 @@ export const MonitoringAlertsPage: React.FC = () => {
       setHosts(res.hosts);
       setAlerts(res.alerts);
       setSuppressedTotal(res.suppressedTotal);
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to load infrastructure telemetry.');
     } finally {
       setLoading(false);
     }
@@ -57,22 +60,37 @@ export const MonitoringAlertsPage: React.FC = () => {
   const canAct = ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
 
   const handleToggleMaintenance = async (id: string) => {
-    await apiRequest(`/monitoring/hosts/${id}/maintenance`, { method: 'PATCH', body: JSON.stringify({}) });
-    await loadData();
+    setErrMsg(null);
+    try {
+      await apiRequest(`/monitoring/hosts/${id}/maintenance`, { method: 'PATCH', body: JSON.stringify({}) });
+      await loadData();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to toggle maintenance mode.');
+    }
   };
 
   const handleAcknowledge = async (id: string) => {
-    await apiRequest(`/monitoring/alerts/${id}/acknowledge`, { method: 'POST', body: JSON.stringify({}) });
-    await loadData();
+    setErrMsg(null);
+    try {
+      await apiRequest(`/monitoring/alerts/${id}/acknowledge`, { method: 'POST', body: JSON.stringify({}) });
+      await loadData();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to acknowledge alert.');
+    }
   };
 
   const handleConvertIncident = async (id: string) => {
-    const res = await apiRequest<{ incident: { incidentCode: string } }>(`/monitoring/alerts/${id}/convert-incident`, {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    setMsg(`Converted correlated alert group into Major Incident ${res.incident.incidentCode}.`);
-    await loadData();
+    setErrMsg(null);
+    try {
+      const res = await apiRequest<{ incident: { incidentCode: string } }>(`/monitoring/alerts/${id}/convert-incident`, {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      setMsg(`Converted correlated alert group into Major Incident ${res.incident.incidentCode}.`);
+      await loadData();
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'Failed to convert alert to incident.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} />;
@@ -88,6 +106,11 @@ export const MonitoringAlertsPage: React.FC = () => {
         </p>
       </div>
 
+      {errMsg && (
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs">
+          {errMsg}
+        </div>
+      )}
       {msg && (
         <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {msg}

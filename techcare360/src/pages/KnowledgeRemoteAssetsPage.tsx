@@ -4,6 +4,7 @@ import { KnowledgeArticle, Organization, RemoteSession } from '../types/techcare
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSkeleton, StatusBadge } from '../components/common/Badges';
+import { useToast } from '../components/common/MotionPrimitives';
 
 interface AssetsPayload {
   assets: Array<{
@@ -42,6 +43,7 @@ export const KnowledgeRemoteAssetsPage: React.FC<{ section: 'knowledge' | 'remot
   section
 }) => {
   const { currentUser } = useAuth();
+  const { pushToast } = useToast();
   const [articles, setArticles] = useState<KnowledgeArticle[]>([]);
   const [sessions, setSessions] = useState<RemoteSession[]>([]);
   const [assetsData, setAssetsData] = useState<AssetsPayload | null>(null);
@@ -107,94 +109,124 @@ export const KnowledgeRemoteAssetsPage: React.FC<{ section: 'knowledge' | 'remot
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, currentUser?.id]);
 
-  const handleVote = async (id: string, helpful: boolean) => {
-    await apiRequest(`/knowledge/articles/${id}/vote`, { method: 'POST', body: JSON.stringify({ helpful }) });
-    await loadSection();
+  const safeRun = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Request failed.', 'error');
+    }
   };
 
-  const handleCreateKb = async (e: React.FormEvent) => {
+  const handleVote = (id: string, helpful: boolean) =>
+    safeRun(async () => {
+      await apiRequest(`/knowledge/articles/${id}/vote`, { method: 'POST', body: JSON.stringify({ helpful }) });
+      await loadSection();
+    });
+
+  const handleCreateKb = (e: React.FormEvent) => {
     e.preventDefault();
     if (!kbTitle.trim() || !kbContent.trim()) return;
-    await apiRequest('/knowledge/articles', {
-      method: 'POST',
-      body: JSON.stringify({ title: kbTitle, category: kbCat, tags: kbTags, contentMarkdown: kbContent })
+    return safeRun(async () => {
+      await apiRequest('/knowledge/articles', {
+        method: 'POST',
+        body: JSON.stringify({ title: kbTitle, category: kbCat, tags: kbTags, contentMarkdown: kbContent })
+      });
+      setKbTitle('');
+      setKbTags('');
+      setKbContent('');
+      pushToast('Knowledge article saved.', 'success');
+      await loadSection();
     });
-    setKbTitle('');
-    setKbTags('');
-    setKbContent('');
-    await loadSection();
   };
 
-  const handlePublishKb = async (id: string) => {
-    await apiRequest(`/knowledge/articles/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ approvalStatus: 'Published' })
+  const handlePublishKb = (id: string) =>
+    safeRun(async () => {
+      await apiRequest(`/knowledge/articles/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ approvalStatus: 'Published' })
+      });
+      pushToast('Knowledge article published.', 'success');
+      await loadSection();
     });
-    await loadSection();
-  };
 
-  const handleConsent = async (id: string) => {
-    await apiRequest(`/remote-support/sessions/${id}/consent`, { method: 'POST', body: JSON.stringify({}) });
-    await loadSection();
-  };
-
-  const handleCompleteRemote = async (id: string) => {
-    await apiRequest(`/remote-support/sessions/${id}/complete`, {
-      method: 'POST',
-      body: JSON.stringify({ resolutionNotes: remNotes[id] || 'Completed remote troubleshooting session.' })
+  const handleConsent = (id: string) =>
+    safeRun(async () => {
+      await apiRequest(`/remote-support/sessions/${id}/consent`, { method: 'POST', body: JSON.stringify({}) });
+      pushToast('Remote support consent recorded.', 'success');
+      await loadSection();
     });
-    await loadSection();
-  };
 
-  const handleServiceHealth = async (serviceId: string, status: string) => {
-    await apiRequest(`/service-health/${serviceId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status })
+  const handleCompleteRemote = (id: string) =>
+    safeRun(async () => {
+      await apiRequest(`/remote-support/sessions/${id}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ resolutionNotes: remNotes[id] || 'Completed remote troubleshooting session.' })
+      });
+      pushToast('Remote session closed.', 'success');
+      await loadSection();
     });
-    await loadSection();
-  };
 
-  const handleCreateAsset = async (e: React.FormEvent) => {
+  const handleServiceHealth = (serviceId: string, status: string) =>
+    safeRun(async () => {
+      await apiRequest(`/service-health/${serviceId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status })
+      });
+      await loadSection();
+    });
+
+  const handleCreateAsset = (e: React.FormEvent) => {
     e.preventDefault();
     if (!astTag.trim() || !astModel.trim()) return;
-    await apiRequest('/assets', {
-      method: 'POST',
-      body: JSON.stringify({ assetTag: astTag, organizationId: astOrg, deviceType: astType, modelName: astModel })
+    return safeRun(async () => {
+      await apiRequest('/assets', {
+        method: 'POST',
+        body: JSON.stringify({ assetTag: astTag, organizationId: astOrg, deviceType: astType, modelName: astModel })
+      });
+      setAstTag('');
+      setAstModel('');
+      pushToast('Asset registered in CMDB.', 'success');
+      await loadSection();
     });
-    setAstTag('');
-    setAstModel('');
-    await loadSection();
   };
 
-  const handleCreateEnv = async (e: React.FormEvent) => {
+  const handleCreateEnv = (e: React.FormEvent) => {
     e.preventDefault();
     if (!envName.trim()) return;
-    await apiRequest('/environments', {
-      method: 'POST',
-      body: JSON.stringify({ organizationId: astOrg, envName, osVersion: envOs, appVersion: envApp })
+    return safeRun(async () => {
+      await apiRequest('/environments', {
+        method: 'POST',
+        body: JSON.stringify({ organizationId: astOrg, envName, osVersion: envOs, appVersion: envApp })
+      });
+      setEnvName('');
+      setEnvOs('');
+      setEnvApp('');
+      pushToast('Customer environment recorded.', 'success');
+      await loadSection();
     });
-    setEnvName('');
-    setEnvOs('');
-    setEnvApp('');
-    await loadSection();
   };
 
-  const handleCreateChange = async (e: React.FormEvent) => {
+  const handleCreateChange = (e: React.FormEvent) => {
     e.preventDefault();
     if (!chgTitle.trim() || !chgRollback.trim()) return;
-    await apiRequest('/changes', {
-      method: 'POST',
-      body: JSON.stringify({ title: chgTitle, changeType: chgType, scheduledWindow: chgWindow, rollbackPlan: chgRollback })
+    return safeRun(async () => {
+      await apiRequest('/changes', {
+        method: 'POST',
+        body: JSON.stringify({ title: chgTitle, changeType: chgType, scheduledWindow: chgWindow, rollbackPlan: chgRollback })
+      });
+      setChgTitle('');
+      setChgRollback('');
+      pushToast('Change request submitted for CAB review.', 'success');
+      await loadSection();
     });
-    setChgTitle('');
-    setChgRollback('');
-    await loadSection();
   };
 
-  const handleApproveChange = async (id: string, decision: 'Approved' | 'Rejected') => {
-    await apiRequest(`/changes/${id}/approve`, { method: 'POST', body: JSON.stringify({ decision }) });
-    await loadSection();
-  };
+  const handleApproveChange = (id: string, decision: 'Approved' | 'Rejected') =>
+    safeRun(async () => {
+      await apiRequest(`/changes/${id}/approve`, { method: 'POST', body: JSON.stringify({ decision }) });
+      pushToast(`Change request ${decision.toLowerCase()}.`, 'success');
+      await loadSection();
+    });
 
   if (loading) return <LoadingSkeleton rows={4} />;
 

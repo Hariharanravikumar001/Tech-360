@@ -132,7 +132,7 @@ export const SettingsUsersPage: React.FC = () => {
           <Settings className="w-5 h-5 text-blue-600" /> Administration, RBAC &amp; Account Settings
         </h1>
         <p className="text-xs text-slate-500">
-          Manage users, 6-role permissions, multi-organization tenants, and Catalyst environment configuration
+          Manage users, 8-role permissions, multi-organization tenants, and Catalyst environment configuration
         </p>
       </div>
 
@@ -268,7 +268,7 @@ export const SettingsUsersPage: React.FC = () => {
             </div>
           )}
 
-          {/* 6-Role RBAC Permissions Matrix */}
+          {/* 8-Role RBAC Permissions Matrix */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3 text-xs">
             <h2 className="text-sm font-bold flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" /> Role-Based Access Control (RBAC) Matrix

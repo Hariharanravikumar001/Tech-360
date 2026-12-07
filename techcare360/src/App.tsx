@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { AppShell } from './components/layout/AppShell';
+import { AppShell, isSectionAllowedForRole } from './components/layout/AppShell';
 import { NavSection, RegisterPrefill } from './types/techcare';
 import { LandingPage } from './pages/LandingPage';
 import { PublicSubPages } from './pages/public/PublicSubPages';
@@ -30,6 +30,7 @@ import { ToastProvider } from './components/common/MotionPrimitives';
 const PUBLIC_MARKETING_ROUTES = new Set([
   '/platform',
   '/features',
+  '/solutions',
   '/solutions/itsm',
   '/solutions/it-operations',
   '/solutions/product-support',
@@ -52,6 +53,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/register': 'Create Account — TechCare 360',
   '/platform': 'Platform Overview — TechCare 360',
   '/features': '32 Enterprise Modules — TechCare 360',
+  '/solutions': 'Enterprise Solutions — TechCare 360',
   '/solutions/itsm': 'IT Service Management (ITSM) — TechCare 360',
   '/solutions/it-operations': 'IT Operations & Monitoring — TechCare 360',
   '/solutions/product-support': 'Product Support Engineering — TechCare 360',
@@ -222,17 +224,22 @@ const TechCareWorkspace: React.FC = () => {
   }
 
   // Authenticated Workspace (Strictly Locked to Logged-In User's Role & Profile)
+  const safeSection: NavSection = isSectionAllowedForRole(section, currentUser.roleKey) ? section : 'dashboard';
+
   return (
     <AppShell
-      activeSection={section}
+      activeSection={safeSection}
       onSelectSection={setSection}
       onOpenTicket={setSelectedTicketId}
       onLoggedOut={() => {
+        setSection('dashboard');
+        setSelectedTicketId(null);
+        setCreateOpen(false);
         setLoginBanner('You have signed out cleanly.');
         navigatePublic('/login');
       }}
     >
-      {section === 'dashboard' && (
+      {safeSection === 'dashboard' && (
         <RoleDashboardPage
           onNavigate={setSection}
           onOpenTicket={setSelectedTicketId}
@@ -240,35 +247,35 @@ const TechCareWorkspace: React.FC = () => {
           refreshSignal={refreshSignal}
         />
       )}
-      {section === 'tickets' && (
+      {safeSection === 'tickets' && (
         <TicketsPage
           onOpenTicket={setSelectedTicketId}
           onCreateTicket={() => setCreateOpen(true)}
           refreshSignal={refreshSignal}
         />
       )}
-      {section === 'omnichannel' && <OmnichannelChatPage onTicketCreated={triggerRefresh} />}
-      {section === 'customers' && <CustomersPage onOpenTicket={setSelectedTicketId} />}
-      {section === 'customer-success' && <CustomerSuccessPage />}
-      {(section === 'incidents' || section === 'problems') && (
-        <IncidentsProblemsPage initialTab={section} />
+      {safeSection === 'omnichannel' && <OmnichannelChatPage onTicketCreated={triggerRefresh} />}
+      {safeSection === 'customers' && <CustomersPage onOpenTicket={setSelectedTicketId} />}
+      {safeSection === 'customer-success' && <CustomerSuccessPage />}
+      {(safeSection === 'incidents' || safeSection === 'problems') && (
+        <IncidentsProblemsPage initialTab={safeSection} />
       )}
-      {section === 'diagnostics' && <DiagnosticsWorkbenchPage />}
-      {(section === 'sla' || section === 'escalations' || section === 'technicians') && (
-        <SlaWorkforcePage initialTab={section} />
+      {safeSection === 'diagnostics' && <DiagnosticsWorkbenchPage />}
+      {(safeSection === 'sla' || safeSection === 'escalations' || safeSection === 'technicians') && (
+        <SlaWorkforcePage initialTab={safeSection} />
       )}
-      {(section === 'knowledge' || section === 'remote-support' || section === 'assets' || section === 'changes') && (
-        <KnowledgeRemoteAssetsPage section={section} />
+      {(safeSection === 'knowledge' || safeSection === 'remote-support' || safeSection === 'assets' || safeSection === 'changes') && (
+        <KnowledgeRemoteAssetsPage section={safeSection} />
       )}
-      {section === 'billing' && <BillingFinancePage />}
-      {section === 'service-catalogue' && <ServiceCataloguePage />}
-      {section === 'monitoring' && <MonitoringAlertsPage />}
-      {section === 'enterprise-ops' && <EnterpriseOpsPage />}
-      {(section === 'reports' || section === 'integrations' || section === 'notifications' || section === 'audit-logs') && (
-        <GovernanceAnalyticsPage section={section} />
+      {safeSection === 'billing' && <BillingFinancePage />}
+      {safeSection === 'service-catalogue' && <ServiceCataloguePage />}
+      {safeSection === 'monitoring' && <MonitoringAlertsPage />}
+      {safeSection === 'enterprise-ops' && <EnterpriseOpsPage />}
+      {(safeSection === 'reports' || safeSection === 'integrations' || safeSection === 'notifications' || safeSection === 'audit-logs') && (
+        <GovernanceAnalyticsPage section={safeSection} />
       )}
-      {section === 'settings' && currentUser.roleKey === 'system_admin' && <SettingsUsersPage />}
-      {section === 'profile' && <ProfilePage />}
+      {safeSection === 'settings' && currentUser.roleKey === 'system_admin' && <SettingsUsersPage />}
+      {safeSection === 'profile' && <ProfilePage />}
 
       <CreateTicketModal
         open={createOpen}

@@ -19,6 +19,11 @@ const PAGE_COPY: Record<string, { title: string; subtitle: string; bullets: stri
     subtitle: 'Built to go far beyond basic CRUD ticketing.',
     bullets: ['Modules 1–16: Ticketing, Auto-Assignment, Incidents, SLAs, Workforce, Escalations, KB, Omnichannel, Assist, CSAT, AI, Analytics, Alerts, Integrations, Admin', 'Modules 17–22: CMDB & Asset Dependencies, Change/CAB, Service Catalogue, Major Incident War Room, Infra Monitoring, Alert Correlation', 'Modules 23–32: Customer Success, Multi-Tenant SaaS, Subscriptions, Security Ops, BCDR (RPO/RTO), DevOps Releases, Vendors, Automation, Compliance, AI Copilot']
   },
+  '/solutions': {
+    title: 'Enterprise Support & IT Solutions',
+    subtitle: 'Purpose-built workflows across IT Service Management, IT Operations, Product Engineering, and Customer Experience.',
+    bullets: ['ITSM (/solutions/itsm): Service Catalogue, SLA calendars, CAB approvals & change rollbacks', 'IT Operations (/solutions/it-operations): CMDB dependencies, host telemetry & alert correlation', 'Product Support (/solutions/product-support): Zoho Projects defect links, RCA & KEDB playbooks', 'Customer Experience (/solutions/customer-experience): Customer 360, CSAT follow-ups & Zoho Books invoicing']
+  },
   '/solutions/itsm': {
     title: 'IT Service Management (ITSM)',
     subtitle: 'Standardize ticket intake, service catalogue fulfilment, SLAs, and change approvals.',
@@ -72,7 +77,7 @@ const PAGE_COPY: Record<string, { title: string; subtitle: string; bullets: stri
   '/faq': {
     title: 'Frequently Asked Questions',
     subtitle: 'Answers to common questions about TechCare 360 architecture, security, and integrations.',
-    bullets: ['Supports 6 isolated user roles with Google Sign-In & Password authentication', 'Uses Catalyst Data Store + Zoho Desk/CRM adapters', 'Mobile-responsive across desktop, tablet, and smartphone browsers']
+    bullets: ['Supports 8 isolated user roles with Google OAuth, Email Verification & Account Recovery', 'Uses Catalyst Data Store + ZCQL and Zoho Desk/CRM/Books adapters', 'Mobile-responsive across desktop, tablet, and smartphone browsers']
   },
   '/security': {
     title: 'Security & Data Governance',
@@ -88,6 +93,7 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
   const [company, setCompany] = useState('');
   const [notes, setNotes] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitErr, setSubmitErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentPath === '/status') {
@@ -99,15 +105,20 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
 
   const handleDemoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await apiRequest<{ referenceId: string }>('/public/demo-request', {
-      method: 'POST',
-      body: JSON.stringify({ fullName, email, company, notes, requestType: currentPath === '/contact' ? 'CONTACT' : 'DEMO' })
-    });
-    setSubmittedRef(res.referenceId);
-    setFullName('');
-    setEmail('');
-    setCompany('');
-    setNotes('');
+    setSubmitErr(null);
+    try {
+      const res = await apiRequest<{ referenceId: string }>('/public/demo-request', {
+        method: 'POST',
+        body: JSON.stringify({ fullName, email, company, notes, requestType: currentPath === '/contact' ? 'CONTACT' : 'DEMO' })
+      });
+      setSubmittedRef(res.referenceId);
+      setFullName('');
+      setEmail('');
+      setCompany('');
+      setNotes('');
+    } catch (err) {
+      setSubmitErr(err instanceof Error ? err.message : 'Unable to submit request.');
+    }
   };
 
   const page = PAGE_COPY[currentPath] || {
@@ -186,6 +197,11 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
             {submittedRef && (
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                 Request received and logged (Reference: {submittedRef}).
+              </div>
+            )}
+            {submitErr && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+                {submitErr}
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
