@@ -1,0 +1,2 @@
+assistSessionId,deskTicketId,ticketNumber,status,customerConsented,consentedAt,createdAt
+"AST-55190","DSK-904811","TC-1042","Awaiting Consent","false","null","2026-12-07T12:47:34.679Z"

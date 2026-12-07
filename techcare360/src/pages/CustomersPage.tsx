@@ -114,7 +114,7 @@ export const CustomersPage: React.FC<{ onOpenTicket: (id: string) => void }> = (
                     <span className="font-mono">{profile.organization.crmAccountId}</span>
                   </p>
                 </div>
-                {['super_admin', 'support_manager'].includes(currentUser?.roleKey || '') && (
+                {['system_admin', 'support_team_lead', 'customer_success_exec'].includes(currentUser?.roleKey || '') && (
                   <button
                     onClick={handleSyncCrm}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"

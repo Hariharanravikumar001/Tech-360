@@ -1,0 +1,3 @@
+id,ticketId,ticketNumber,organizationId,rating,comments,followupCreated,createdAt
+"fb-1","","TC-1039","org-2","2","Issue was eventually fixed, but initial webhook troubleshooting took two handoffs.","true","2026-12-06T19:05:34.679Z"
+"fb-2","","TC-1038","org-4","5","Super quick firewall allowlist update on the first call!","false","2026-12-06T15:05:34.679Z"

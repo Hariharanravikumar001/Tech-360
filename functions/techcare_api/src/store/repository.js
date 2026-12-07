@@ -6,13 +6,41 @@ const path = require('path');
 const { createInitialSeed } = require('./seedData');
 const { CatalystStoreBridge } = require('./catalystBridge');
 const { hashPassword } = require('../utils/cryptoAuth');
+const { normalizeRoleKey, ROLES } = require('../config/constants');
 
 function normalizeUsers(state) {
+  const base = createInitialSeed();
   const fallbackHash = hashPassword('TechCare@2026');
-  for (const u of state.users || []) {
+  const existingUsers = state.users || [];
+  for (const u of existingUsers) {
     if (!u.passwordHash) u.passwordHash = fallbackHash;
     if (!u.authProvider) u.authProvider = 'local';
+    if (u.emailVerified === undefined) u.emailVerified = true;
+    const normalized = normalizeRoleKey(u.roleKey);
+    if (normalized) u.roleKey = normalized;
   }
+  // Ensure Customer Success Exec & Finance Exec demo accounts are available if upgrading from 6-role seed
+  for (const seedUser of base.users) {
+    if (!existingUsers.some((u) => u.email.toLowerCase() === seedUser.email.toLowerCase())) {
+      existingUsers.push(seedUser);
+    }
+  }
+  // Backfill any newly added collections without overwriting user data
+  for (const [key, val] of Object.entries(base)) {
+    if (state[key] === undefined) {
+      state[key] = val;
+    } else if (Array.isArray(val) && key === 'supportPlaybooks' && state[key].length === 0) {
+      state[key] = val;
+    }
+  }
+  // Update audit actorRole if legacy key
+  for (const aud of state.auditLogs || []) {
+    const norm = normalizeRoleKey(aud.actorRole);
+    if (norm) aud.actorRole = norm;
+  }
+  // Ensure fallback role valid
+  if (!state.counters) state.counters = { ...base.counters };
+  state.users = existingUsers;
   return state;
 }
 

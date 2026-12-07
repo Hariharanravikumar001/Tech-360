@@ -16,35 +16,24 @@ Until tables are created in Catalyst Console, `catalyst ds:export --table organi
 
 1. Open [Zoho Catalyst Console (.in)](https://console.catalyst.zoho.in/) and select project **`TECH360`**.
 2. Go to **CloudScale → Data Store**.
-3. Create the following 7 core tables (or import the CSVs from `documentation/database/catalyst-datastore-import/` directly during table creation / bulk import):
-   - `organizations` (`orgCode`, `name`, `domain`, `tier`, `status`, `timezone`, `crmAccountId`, `healthScore`)
-   - `app_users` (`catalystZuid`, `email`, `fullName`, `roleKey`, `organizationId`, `departmentId`, `status`)
-   - `sla_policies` (`policyName`, `organizationId`, `priority`, `firstResponseMins`, `resolutionMins`, `isActive`)
-   - `sla_tracking` (`deskTicketId`, `ticketNumber`, `organizationId`, `subject`, `category`, `priority`, `status`, `responseDueAt`, `resolutionDueAt`, `breached`)
-   - `incidents` (`incidentCode`, `title`, `severity`, `isMajor`, `status`, `affectedService`)
-   - `problems` (`problemCode`, `title`, `category`, `status`, `rootCause`, `workaround`, `permanentSolution`, `projectsTaskId`)
-   - `known_errors` (`errorCode`, `title`, `symptoms`, `workaround`, `permanentFix`, `status`)
-4. Alternatively, once empty tables exist, bulk-load rows using the Catalyst CLI:
-   ```powershell
-   cd "d:\project\Tech 360\Techcare360"
-   catalyst ds:import --table organizations documentation\database\catalyst-datastore-import\organizations.csv
-   catalyst ds:import --table app_users documentation\database\catalyst-datastore-import\app_users.csv
-   catalyst ds:import --table sla_policies documentation\database\catalyst-datastore-import\sla_policies.csv
-   catalyst ds:import --table sla_tracking documentation\database\catalyst-datastore-import\sla_tracking.csv
-   catalyst ds:import --table incidents documentation\database\catalyst-datastore-import\incidents.csv
-   catalyst ds:import --table problems documentation\database\catalyst-datastore-import\problems.csv
-   catalyst ds:import --table known_errors documentation\database\catalyst-datastore-import\known_errors.csv
-   ```
+3. Create the **29** operational Data Store tables defined in `DATASTORE_SCHEMAS` (or import all 29 CSVs from `documentation/database/catalyst-datastore-import/`):
+   - Core ITSM (7): `organizations`, `app_users`, `sla_policies`, `sla_tracking`, `incidents`, `problems`, `known_errors`
+   - Extended ITSM/ITOM & Governance (12): `defects`, `escalations`, `service_requests`, `assets`, `customer_environments`, `change_requests`, `automation_rules`, `vendors`, `bcdr_plans`, `devops_releases`, `audit_logs`, `integration_logs`
+   - Enterprise Diagnostics, Billing & Omnichannel (10): `diagnostic_runs`, `support_playbooks`, `service_invoices`, `support_channel_events`, `sync_checkpoints`, `workflow_execution_logs`, `customer_report_jobs`, `csat_submissions`, `notification_jobs`, `remote_session_metadata`
+4. Alternatively, once empty tables exist, bulk-load rows using the Catalyst CLI (`catalyst ds:import --table <table> documentation\database\catalyst-datastore-import\<table>.csv`).
 
 ---
 
-## Step 2 — Enable Google Sign-In & Deploy with Catalyst
+## Step 2 — Configure Environment Secrets, Zoho OAuth 2.0 & Deploy with Catalyst
 
-1. In Catalyst Console → **CloudScale → Authentication**, enable **Google** under Social Logins.
-2. Enable **API Gateway** and deploy all resources:
+1. In Catalyst Console → **CloudScale → Authentication**, enable **Google** under Social Logins (and set `GOOGLE_CLIENT_ID` if verifying Google GIS tokens directly).
+2. Configure function environment variables in Catalyst Console (for `techcare_api`, `sla_monitor_cron`, and `sync_worker`):
+   - **Security & Auth**: `TECHCARE_TOKEN_SECRET`, `TECHCARE_STAFF_INVITE_CODE`, `WEBHOOK_SHARED_SECRET`, `ALLOW_DEMO_AUTH=false` (in production)
+   - **Zoho Data Center & OAuth Client**: `ZOHO_DC` (`in` / `com` / `eu` / `com.au`), `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`
+   - **Zoho Product IDs**: `ZOHO_DESK_ORG_ID`, `ZOHO_BOOKS_ORG_ID`, `ZOHO_ANALYTICS_WORKSPACE_ID`, `ZOHO_MAIL_ACCOUNT_ID`, `ZOHO_PROJECTS_PORTAL_ID`, `ZOHO_SALESIQ_APP_ID`, `ZOHO_WORKDRIVE_FOLDER_ID`, `ZOHO_CLIQ_WEBHOOK_URL`, `ZOHO_FORMS_WEBHOOK_SECRET`, optional `ZOHO_FLOW_WEBHOOK_URL` & `ZOHO_SIGN_ACCESS_TOKEN`
+3. Deploy all resources (noting `catalyst.json` keeps `apig.enabled: false` for direct `/server/techcare_api/api/v1` routing):
    ```powershell
    cd "d:\project\Tech 360\Techcare360"
-   catalyst apig:enable
-   catalyst deploy
+   catalyst deploy --only "functions:techcare_api,functions:sla_monitor_cron,functions:sync_worker,client"
    ```
-3. Once deployed or running via `catalyst serve`, `techcare_api` automatically discovers the provisioned Catalyst Data Store tables via `DatastoreAdmin.getAllTables()` and writes new registrations, profiles, organizations, tickets, and logs straight into Catalyst Data Store.
+4. Once deployed or running via `catalyst serve`, `techcare_api`, `sla_monitor_cron`, and `sync_worker` hydrate from Catalyst Cache (`Default` segment) and automatically sync Data Store tables via `Datastore.getAllTables()` and ZCQL `ROWID` resolution.

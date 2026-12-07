@@ -1,8 +1,10 @@
 'use strict';
 
 const express = require('express');
-const { ROLES, INTERNAL_ROLES } = require('../config/constants');
+const crypto = require('crypto');
+const { ROLES, ALL_ROLES, INTERNAL_ROLES, normalizeRoleKey } = require('../config/constants');
 const { requireAuth, requireRoles, assertOrgAccess, sanitizeUser } = require('../middleware/auth');
+const { hashPassword } = require('../utils/cryptoAuth');
 const { syncCrmOrganization } = require('../adapters/zohoAdapters');
 const { recordAudit } = require('../services/auditService');
 
@@ -18,11 +20,18 @@ function createCustomersRouter(repo) {
   });
 
   router.post('/users', requireAuth, requireRoles(ROLES.SUPER_ADMIN), (req, res) => {
-    const { fullName, email, roleKey, organizationId, departmentId } = req.body || {};
+    const { fullName, email, roleKey: rawRoleKey, organizationId, departmentId, password } = req.body || {};
+    const roleKey = normalizeRoleKey(rawRoleKey);
     if (!fullName || !email || !roleKey) {
       return res.status(400).json({
         success: false,
-        error: { code: 'VALIDATION_ERROR', message: 'fullName, email, and roleKey are required.' }
+        error: { code: 'VALIDATION_ERROR', message: 'fullName, email, and valid roleKey are required.' }
+      });
+    }
+    if (!ALL_ROLES.includes(roleKey)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid roleKey specified.' }
       });
     }
     if (repo.findUserByEmail(email)) {
@@ -31,14 +40,17 @@ function createCustomersRouter(repo) {
         error: { code: 'DUPLICATE_EMAIL', message: 'User email already exists.' }
       });
     }
+    const initialPassword = password ? String(password) : `Tc360@${crypto.randomBytes(6).toString('hex')}`;
     const newUser = {
       id: `usr-${Date.now()}`,
       catalystZuid: `ZUID-${Math.floor(40000 + Math.random() * 50000)}`,
-      email,
-      fullName,
+      email: String(email).trim(),
+      passwordHash: hashPassword(initialPassword),
+      authProvider: 'local',
+      fullName: String(fullName).trim(),
       roleKey,
       organizationId: organizationId || 'org-1',
-      departmentId: departmentId || null,
+      departmentId: roleKey === ROLES.CUSTOMER || roleKey === ROLES.MANAGEMENT ? null : departmentId || 'dept-1',
       crmContactId: null,
       deskContactId: null,
       isPrimaryContact: roleKey === ROLES.CUSTOMER,
@@ -46,14 +58,50 @@ function createCustomersRouter(repo) {
       lastLoginAt: null
     };
     repo.getCollection('users').push(newUser);
+
+    if (roleKey === ROLES.TECHNICAL_ENGINEER || roleKey === ROLES.SUPPORT_AGENT) {
+      repo.getCollection('technicians').push({
+        id: `tech-${Date.now()}`,
+        userId: newUser.id,
+        departmentId: newUser.departmentId || 'dept-1',
+        availability: 'Online',
+        maxCapacity: 10,
+        activeTicketCount: 0,
+        completedCount: 0,
+        avgResolutionMins: 0,
+        avgFrtMins: 0,
+        fcrPercent: 100,
+        slaCompliancePercent: 100,
+        reopenPercent: 0,
+        avgCsat: 5.0,
+        region: 'APAC',
+        shiftStartUtc: '03:30',
+        shiftEndUtc: '12:30',
+        skills: [{ name: roleKey === ROLES.TECHNICAL_ENGINEER ? 'Application' : 'Customer Onboarding', proficiency: 4 }]
+      });
+    }
+
+    repo.persist({
+      table: 'app_users',
+      uniqueKey: newUser.email,
+      row: {
+        catalystZuid: newUser.catalystZuid,
+        email: newUser.email,
+        fullName: newUser.fullName,
+        roleKey: newUser.roleKey,
+        organizationId: newUser.organizationId,
+        departmentId: newUser.departmentId || '',
+        status: newUser.status
+      }
+    });
     recordAudit(repo, {
       actorUser: req.authUser,
       action: 'USER_PROVISIONED',
       entityType: 'USER',
       entityId: newUser.id,
-      details: `Provisioned ${fullName} (${roleKey})`
+      details: `Provisioned ${newUser.fullName} (${roleKey})`
     });
-    return res.status(201).json({ success: true, data: newUser, meta: { correlationId: req.correlationId } });
+    return res.status(201).json({ success: true, data: sanitizeUser(newUser), meta: { correlationId: req.correlationId } });
   });
 
   router.patch('/users/:userId', requireAuth, requireRoles(ROLES.SUPER_ADMIN), (req, res) => {
@@ -64,11 +112,32 @@ function createCustomersRouter(repo) {
         error: { code: 'RESOURCE_NOT_FOUND', message: 'User not found.' }
       });
     }
-    const { roleKey, status, departmentId } = req.body || {};
-    if (roleKey) user.roleKey = roleKey;
+    const { roleKey: rawRoleKey, status, departmentId } = req.body || {};
+    if (rawRoleKey) {
+      const normalized = normalizeRoleKey(rawRoleKey);
+      if (!normalized || !ALL_ROLES.includes(normalized)) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 'VALIDATION_ERROR', message: 'Invalid roleKey specified.' }
+        });
+      }
+      user.roleKey = normalized;
+    }
     if (status) user.status = status;
     if (departmentId !== undefined) user.departmentId = departmentId;
-    repo.persist({ table: 'app_users', uniqueKey: user.email, row: user });
+    repo.persist({
+      table: 'app_users',
+      uniqueKey: user.email,
+      row: {
+        catalystZuid: user.catalystZuid,
+        email: user.email,
+        fullName: user.fullName,
+        roleKey: user.roleKey,
+        organizationId: user.organizationId,
+        departmentId: user.departmentId || '',
+        status: user.status
+      }
+    });
     recordAudit(repo, {
       actorUser: req.authUser,
       action: 'USER_UPDATED',
@@ -76,7 +145,7 @@ function createCustomersRouter(repo) {
       entityId: user.id,
       details: `Updated user ${user.email}: role=${user.roleKey}, status=${user.status}`
     });
-    return res.json({ success: true, data: user, meta: { correlationId: req.correlationId } });
+    return res.json({ success: true, data: sanitizeUser(user), meta: { correlationId: req.correlationId } });
   });
 
   router.get('/organizations', requireAuth, (req, res) => {
@@ -115,6 +184,11 @@ function createCustomersRouter(repo) {
       createdAt: new Date().toISOString()
     };
     orgs.push(newOrg);
+    repo.persist({
+      table: 'organizations',
+      uniqueKey: newOrg.orgCode,
+      row: newOrg
+    });
     recordAudit(repo, {
       actorUser: req.authUser,
       action: 'ORGANIZATION_CREATED',

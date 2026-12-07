@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Ticket, Building2, ShieldAlert, Wrench, Clock, AlertTriangle,
   Users, BookOpen, MonitorSmartphone, Server, GitPullRequest, BarChart3, Activity,
   Bell, ShieldCheck, Settings, UserCircle2, LogOut, Sun, Moon, Menu, X, ChevronRight, Search,
-  ClipboardList, Cpu, Sparkles
+  ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare
 } from 'lucide-react';
 import { NavSection, NotificationItem, RoleKey } from '../../types/techcare';
 import { useAuth } from '../../context/AuthContext';
@@ -19,27 +19,31 @@ interface NavItem {
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'tickets', label: 'Tickets', icon: <Ticket className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'customers', label: 'Customers & CRM', icon: <Building2 className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'incidents', label: 'Incidents & War Room', icon: <ShieldAlert className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'problems', label: 'Problems, RCA & KEDB', icon: <Wrench className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'sla', label: 'SLA Management', icon: <Clock className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'escalations', label: 'Escalations', icon: <AlertTriangle className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'technicians', label: 'Technicians', icon: <Users className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'knowledge', label: 'Knowledge Base', icon: <BookOpen className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'remote-support', label: 'Remote Support', icon: <MonitorSmartphone className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer'] },
-  { id: 'service-catalogue', label: 'Service Catalogue', icon: <ClipboardList className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'assets', label: 'CMDB & Assets', icon: <Server className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'monitoring', label: 'Infra & Alert Correlation', icon: <Cpu className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'technical_engineer', 'management'] },
-  { id: 'changes', label: 'Change & Releases', icon: <GitPullRequest className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'technical_engineer', 'management'] },
-  { id: 'enterprise-ops', label: 'AI Copilot & Enterprise Ops', icon: <Sparkles className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'reports', label: 'Reports & Analytics', icon: <BarChart3 className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'management'] },
-  { id: 'integrations', label: 'Integrations & Health', icon: <Activity className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'technical_engineer', 'management'] },
-  { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] },
-  { id: 'audit-logs', label: 'Audit Logs', icon: <ShieldCheck className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'management'] },
-  { id: 'settings', label: 'Admin & RBAC', icon: <Settings className="w-4 h-4" />, roles: ['super_admin'] },
-  { id: 'profile', label: 'My Profile', icon: <UserCircle2 className="w-4 h-4" />, roles: ['super_admin', 'support_manager', 'support_agent', 'technical_engineer', 'customer', 'management'] }
+  { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
+  { id: 'tickets', label: 'Tickets', icon: <Ticket className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'omnichannel', label: 'Live Chat & Omnichannel', icon: <MessageSquare className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer'] },
+  { id: 'customers', label: 'Customers & CRM', icon: <Building2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'customer-success', label: 'Customer Success', icon: <HeartHandshake className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'customer_success_exec', 'read_only_manager'] },
+  { id: 'incidents', label: 'Incidents & War Room', icon: <ShieldAlert className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'problems', label: 'Problems, RCA & KEDB', icon: <Wrench className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'diagnostics', label: 'Diagnostics Workbench', icon: <TerminalSquare className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2'] },
+  { id: 'sla', label: 'SLA Management', icon: <Clock className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'read_only_manager'] },
+  { id: 'escalations', label: 'Escalations', icon: <AlertTriangle className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'technicians', label: 'Technicians', icon: <Users className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'knowledge', label: 'Knowledge Base', icon: <BookOpen className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'remote-support', label: 'Remote Support', icon: <MonitorSmartphone className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer'] },
+  { id: 'billing', label: 'Billing & Books Invoices', icon: <Receipt className="w-4 h-4" />, roles: ['system_admin', 'finance_exec', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'service-catalogue', label: 'Service Catalogue', icon: <ClipboardList className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer', 'read_only_manager'] },
+  { id: 'assets', label: 'CMDB & Assets', icon: <Server className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer', 'read_only_manager'] },
+  { id: 'monitoring', label: 'Infra & Alert Correlation', icon: <Cpu className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'changes', label: 'Change & Releases', icon: <GitPullRequest className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'enterprise-ops', label: 'Intelligent Ops & Automation', icon: <Sparkles className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'reports', label: 'Reports & Analytics', icon: <BarChart3 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'read_only_manager'] },
+  { id: 'integrations', label: 'Integrations & Health', icon: <Activity className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'] },
+  { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
+  { id: 'audit-logs', label: 'Audit Logs', icon: <ShieldCheck className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'read_only_manager'] },
+  { id: 'settings', label: 'Admin & RBAC', icon: <Settings className="w-4 h-4" />, roles: ['system_admin'] },
+  { id: 'profile', label: 'My Profile', icon: <UserCircle2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] }
 ];
 
 interface Props {

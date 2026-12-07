@@ -231,7 +231,7 @@ export const CreateTicketModal: React.FC<Props> = ({ open, onClose, onCreated })
                 />
                 <Sparkles className="w-3.5 h-3.5 text-blue-500" /> Auto-assign via Skill & Workload Engine
               </label>
-              {currentUser?.roleKey === 'super_admin' && (
+              {currentUser?.roleKey === 'system_admin' && (
                 <label className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400">
                   <input
                     type="checkbox"

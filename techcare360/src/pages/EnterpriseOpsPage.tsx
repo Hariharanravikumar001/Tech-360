@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Sparkles, Workflow, ShieldCheck, HardDrive, Rocket, Handshake, Building2
+  Sparkles, Workflow, ShieldCheck, HardDrive, Rocket, Handshake, Building2, AlertCircle
 } from 'lucide-react';
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +22,7 @@ export const EnterpriseOpsPage: React.FC<{
   const { currentUser } = useAuth();
   const [tab, setTab] = useState(initialTab);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Copilot
   const [aiQuery, setAiQuery] = useState('Customer receives HTTP 500 error when accessing invoice webhook');
@@ -53,18 +54,21 @@ export const EnterpriseOpsPage: React.FC<{
 
   const loadTab = async () => {
     setLoading(true);
+    setError(null);
     try {
       if (tab === 'workflows') setWorkflows(await apiRequest('/workflows'));
-      else if (tab === 'security-ops' && ['super_admin', 'support_manager', 'management'].includes(currentUser?.roleKey || '')) {
+      else if (tab === 'security-ops' && ['system_admin', 'support_team_lead', 'read_only_manager'].includes(currentUser?.roleKey || '')) {
         const res = await apiRequest<{ securityEvents: typeof secEvents; complianceControls: typeof controls }>('/security-ops/overview');
         setSecEvents(res.securityEvents);
         setControls(res.complianceControls);
       } else if (tab === 'bcdr') setDrPlans(await apiRequest('/bcdr/plans'));
       else if (tab === 'devops') setReleases(await apiRequest('/devops-releases'));
       else if (tab === 'vendors') setVendors(await apiRequest('/vendors'));
-      else if (tab === 'tenants' && ['super_admin', 'management'].includes(currentUser?.roleKey || '')) {
+      else if (tab === 'tenants' && ['system_admin', 'read_only_manager', 'finance_exec'].includes(currentUser?.roleKey || '')) {
         setTenants(await apiRequest('/tenants/subscriptions'));
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load enterprise module data.');
     } finally {
       setLoading(false);
     }
@@ -77,62 +81,92 @@ export const EnterpriseOpsPage: React.FC<{
 
   const handleRunCopilot = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCopilot(await apiRequest<CopilotResponse>('/ai/copilot', { method: 'POST', body: JSON.stringify({ query: aiQuery }) }));
+    setError(null);
+    try {
+      setCopilot(await apiRequest<CopilotResponse>('/ai/copilot', { method: 'POST', body: JSON.stringify({ query: aiQuery }) }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI Copilot request failed.');
+    }
   };
 
   const handleToggleWorkflow = async (id: string) => {
-    await apiRequest(`/workflows/${id}/toggle`, { method: 'PATCH', body: JSON.stringify({}) });
-    await loadTab();
+    setError(null);
+    try {
+      await apiRequest(`/workflows/${id}/toggle`, { method: 'PATCH', body: JSON.stringify({}) });
+      await loadTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to toggle workflow.');
+    }
   };
 
   const handleCreateWorkflow = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wfName.trim()) return;
-    await apiRequest('/workflows', {
-      method: 'POST',
-      body: JSON.stringify({ name: wfName, triggerEvent: wfTrigger, conditionSummary: 'Priority == Critical', actionSummary: wfAction })
-    });
-    setWfName('');
-    await loadTab();
+    setError(null);
+    try {
+      await apiRequest('/workflows', {
+        method: 'POST',
+        body: JSON.stringify({ name: wfName, triggerEvent: wfTrigger, conditionSummary: 'Priority == Critical', actionSummary: wfAction })
+      });
+      setWfName('');
+      await loadTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create workflow.');
+    }
   };
 
   const handleVerifyDrill = async (id: string) => {
-    await apiRequest(`/bcdr/plans/${id}/drill`, { method: 'POST', body: JSON.stringify({}) });
-    await loadTab();
+    setError(null);
+    try {
+      await apiRequest(`/bcdr/plans/${id}/drill`, { method: 'POST', body: JSON.stringify({}) });
+      await loadTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to verify DR drill.');
+    }
   };
 
   const handleRollback = async (id: string) => {
-    await apiRequest(`/devops-releases/${id}/rollback`, { method: 'POST', body: JSON.stringify({}) });
-    await loadTab();
+    setError(null);
+    try {
+      await apiRequest(`/devops-releases/${id}/rollback`, { method: 'POST', body: JSON.stringify({}) });
+      await loadTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to trigger release rollback.');
+    }
   };
 
   const handleCreateVendor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!vndName.trim() || !vndService.trim()) return;
-    await apiRequest('/vendors', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: vndName.trim(),
-        serviceProvided: vndService.trim(),
-        slaTargetPercent: Number(vndSla),
-        contractExpiry: vndExpiry
-      })
-    });
-    setVndName('');
-    setVndService('');
-    await loadTab();
+    setError(null);
+    try {
+      await apiRequest('/vendors', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: vndName.trim(),
+          serviceProvided: vndService.trim(),
+          slaTargetPercent: Number(vndSla),
+          contractExpiry: vndExpiry
+        })
+      });
+      setVndName('');
+      setVndService('');
+      await loadTab();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create vendor.');
+    }
   };
 
   const tabs = [
-    { id: 'copilot', label: 'AI Copilot', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: 'copilot', label: 'Rule-Based Triage', icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: 'workflows', label: 'Automation', icon: <Workflow className="w-3.5 h-3.5" /> },
     { id: 'devops', label: 'DevOps Releases', icon: <Rocket className="w-3.5 h-3.5" /> },
     { id: 'bcdr', label: 'BCDR & DR', icon: <HardDrive className="w-3.5 h-3.5" /> },
     { id: 'vendors', label: 'Vendors', icon: <Handshake className="w-3.5 h-3.5" /> },
-    ...(['super_admin', 'support_manager', 'management'].includes(currentUser?.roleKey || '')
+    ...(['system_admin', 'support_team_lead', 'read_only_manager'].includes(currentUser?.roleKey || '')
       ? [{ id: 'security-ops', label: 'Security & Compliance', icon: <ShieldCheck className="w-3.5 h-3.5" /> }]
       : []),
-    ...(['super_admin', 'management'].includes(currentUser?.roleKey || '')
+    ...(['system_admin', 'read_only_manager', 'finance_exec'].includes(currentUser?.roleKey || '')
       ? [{ id: 'tenants', label: 'Tenants & Billing', icon: <Building2 className="w-3.5 h-3.5" /> }]
       : [])
   ];
@@ -142,10 +176,10 @@ export const EnterpriseOpsPage: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            Enterprise Operations, AI Copilot &amp; Governance Suite
+            Enterprise Operations, Rule-Based Triage &amp; Automation Suite
           </h1>
           <p className="text-xs text-slate-500">
-            AI troubleshooting copilot, workflow automation, DevOps releases, BCDR, vendors, security &amp; multi-tenant billing
+            Transparent rule-based symptom matching, workflow automation, DevOps releases, BCDR, vendors, security &amp; multi-tenant billing
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
@@ -163,6 +197,12 @@ export const EnterpriseOpsPage: React.FC<{
         </div>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+        </div>
+      )}
+
       {loading ? (
         <LoadingSkeleton rows={4} />
       ) : (
@@ -171,7 +211,7 @@ export const EnterpriseOpsPage: React.FC<{
             <div className="space-y-4">
               <form onSubmit={handleRunCopilot} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3 text-xs">
                 <p className="font-bold text-sm flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-indigo-600" /> AI Support Copilot (Advisory Troubleshooting)
+                  <Sparkles className="w-4 h-4 text-indigo-600" /> Rule-Based Triage &amp; Symptom Analyzer (Advisory)
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -219,7 +259,7 @@ export const EnterpriseOpsPage: React.FC<{
 
           {tab === 'workflows' && (
             <div className="space-y-4">
-              {['super_admin', 'support_manager'].includes(currentUser?.roleKey || '') && (
+              {['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '') && (
                 <form onSubmit={handleCreateWorkflow} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap gap-2 text-xs">
                   <input required value={wfName} onChange={(e) => setWfName(e.target.value)} placeholder="Workflow rule name *" className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
                   <select value={wfTrigger} onChange={(e) => setWfTrigger(e.target.value)} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
@@ -240,12 +280,16 @@ export const EnterpriseOpsPage: React.FC<{
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-slate-400">{wf.executionCount} runs</span>
-                      <button
-                        onClick={() => handleToggleWorkflow(wf.id)}
-                        className={`px-3 py-1 rounded-lg font-semibold ${wf.isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
-                      >
-                        {wf.isActive ? 'Active' : 'Paused'}
-                      </button>
+                      {['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '') ? (
+                        <button
+                          onClick={() => handleToggleWorkflow(wf.id)}
+                          className={`px-3 py-1 rounded-lg font-semibold ${wf.isActive ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
+                        >
+                          {wf.isActive ? 'Active' : 'Paused'}
+                        </button>
+                      ) : (
+                        <StatusBadge status={wf.isActive ? 'Active' : 'Paused'} />
+                      )}
                     </div>
                   </div>
                 ))}
@@ -266,7 +310,7 @@ export const EnterpriseOpsPage: React.FC<{
                     <p className="mt-1 text-slate-600 dark:text-slate-300">{r.releaseNotes}</p>
                     <p className="text-slate-400 mt-0.5">Linked Defects: {r.linkedDefectCount}</p>
                   </div>
-                  {r.status !== 'Rolled Back' && ['super_admin', 'support_manager', 'technical_engineer'].includes(currentUser?.roleKey || '') && (
+                  {r.status !== 'Rolled Back' && ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '') && (
                     <button onClick={() => handleRollback(r.id)} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold">
                       Trigger Rollback
                     </button>
@@ -286,9 +330,11 @@ export const EnterpriseOpsPage: React.FC<{
                   </div>
                   <h3 className="text-sm font-bold">{p.serviceName}</h3>
                   <p className="text-slate-500">RPO: {p.rpoMins}m · RTO: {p.rtoMins}m · Next Drill: {p.nextDrillDate} · Owner: {p.owner}</p>
-                  <button onClick={() => handleVerifyDrill(p.id)} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">
-                    Mark DR Drill Verified
-                  </button>
+                  {['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '') && (
+                    <button onClick={() => handleVerifyDrill(p.id)} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">
+                      Mark DR Drill Verified
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -296,7 +342,7 @@ export const EnterpriseOpsPage: React.FC<{
 
           {tab === 'vendors' && (
             <div className="space-y-4">
-              {['super_admin', 'support_manager'].includes(currentUser?.roleKey || '') && (
+              {['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '') && (
                 <form onSubmit={handleCreateVendor} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap gap-2 text-xs">
                   <input required value={vndName} onChange={(e) => setVndName(e.target.value)} placeholder="Vendor name *" className="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
                   <input required value={vndService} onChange={(e) => setVndService(e.target.value)} placeholder="Service provided *" className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />

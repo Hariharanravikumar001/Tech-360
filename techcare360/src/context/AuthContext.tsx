@@ -27,6 +27,7 @@ interface RegisterPayload {
   departmentId?: string;
   skills?: string[];
   authProvider?: 'local' | 'google';
+  staffInviteCode?: string;
 }
 
 interface AuthContextValue {

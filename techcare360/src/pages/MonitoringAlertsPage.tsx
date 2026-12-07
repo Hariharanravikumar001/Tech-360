@@ -54,7 +54,7 @@ export const MonitoringAlertsPage: React.FC = () => {
     loadData();
   }, [currentUser?.id]);
 
-  const canAct = ['super_admin', 'support_manager', 'technical_engineer'].includes(currentUser?.roleKey || '');
+  const canAct = ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
 
   const handleToggleMaintenance = async (id: string) => {
     await apiRequest(`/monitoring/hosts/${id}/maintenance`, { method: 'PATCH', body: JSON.stringify({}) });

@@ -26,6 +26,10 @@ async function loginAs(baseUrl, email, password = 'TechCare@2026') {
 }
 
 test('Auth: Google Sign-In logs in existing user, redirects new user to register, and register -> login -> profile works', async () => {
+  const prevDemoAuth = process.env.ALLOW_DEMO_AUTH;
+  const prevOpenStaff = process.env.ALLOW_OPEN_STAFF_REGISTRATION;
+  process.env.ALLOW_DEMO_AUTH = 'true';
+  process.env.ALLOW_OPEN_STAFF_REGISTRATION = 'true';
   const { server, baseUrl } = await startTestServer();
   try {
     // 1. Google sign-in for existing user logs in immediately
@@ -38,7 +42,7 @@ test('Auth: Google Sign-In logs in existing user, redirects new user to register
     const oldJson = await oldGoogle.json();
     assert.equal(oldJson.data.status, 'LOGGED_IN');
     assert.ok(oldJson.data.token);
-    assert.equal(oldJson.data.user.roleKey, 'technical_engineer');
+    assert.equal(oldJson.data.user.roleKey, 'support_engineer_l2');
     assert.equal(oldJson.data.user.passwordHash, undefined);
 
     // 2. Google sign-in for brand-new user requires registration
@@ -67,7 +71,7 @@ test('Auth: Google Sign-In logs in existing user, redirects new user to register
     assert.equal(regRes.status, 201);
     const regJson = await regRes.json();
     assert.equal(regJson.data.redirectTo, '/login');
-    assert.equal(regJson.data.user.roleKey, 'technical_engineer');
+    assert.equal(regJson.data.user.roleKey, 'support_engineer_l2');
 
     // 4. Registered user logs in and updates own profile
     const token = await loginAs(baseUrl, 'fresh.engineer@gmail.com', 'MyStrongPassword!1');
@@ -84,6 +88,10 @@ test('Auth: Google Sign-In logs in existing user, redirects new user to register
     assert.equal(profJson.data.user.fullName, 'Fresh Senior Engineer');
     assert.equal(profJson.data.technicianProfile.availability, 'Busy');
   } finally {
+    if (prevDemoAuth === undefined) delete process.env.ALLOW_DEMO_AUTH;
+    else process.env.ALLOW_DEMO_AUTH = prevDemoAuth;
+    if (prevOpenStaff === undefined) delete process.env.ALLOW_OPEN_STAFF_REGISTRATION;
+    else process.env.ALLOW_OPEN_STAFF_REGISTRATION = prevOpenStaff;
     server.close();
   }
 });
@@ -343,7 +351,7 @@ test('Catalyst Auth header X-TechCare-Token and CatalystStoreBridge cache round-
     });
     assert.equal(dbStatusRes.status, 200);
     const dbStatusJson = await dbStatusRes.json();
-    assert.equal(dbStatusJson.data.expectedTables.length, 19);
+    assert.equal(dbStatusJson.data.expectedTables.length, 29);
     assert.ok(dbStatusJson.data.recordCounts.assets >= 4);
 
     // Mock Catalyst Cache segment to verify chunked gzip persistence round-trip
@@ -376,6 +384,238 @@ test('Catalyst Auth header X-TechCare-Token and CatalystStoreBridge cache round-
     assert.equal(hydrated.tickets.length, repo.state.tickets.length);
     assert.equal(hydrated.assets.length, repo.state.assets.length);
     assert.equal(hydrated.users.length, repo.state.users.length);
+  } finally {
+    server.close();
+  }
+});
+
+test('Security & RBAC hardening: blocks unverified Google login, blocks public super_admin registration, sanitizes user patch, and keeps management read-only', async () => {
+  const prevDemoAuth = process.env.ALLOW_DEMO_AUTH;
+  const prevOpenStaff = process.env.ALLOW_OPEN_STAFF_REGISTRATION;
+  const prevWebhookSecret = process.env.WEBHOOK_SHARED_SECRET;
+  delete process.env.ALLOW_DEMO_AUTH;
+  delete process.env.ALLOW_OPEN_STAFF_REGISTRATION;
+  process.env.WEBHOOK_SHARED_SECRET = 'test-webhook-secret-123';
+
+  const { server, baseUrl } = await startTestServer();
+  try {
+    // 1. Unverified Google email login without token must fail with 401
+    const unverifiedGoogle = await fetch(`${baseUrl}/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'hari.admin@techcare360.in' })
+    });
+    assert.equal(unverifiedGoogle.status, 401);
+
+    // 2. Public registration for super_admin must be blocked (403)
+    const privEsc = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Attacker',
+        email: 'attacker@evil.com',
+        password: 'Password123!',
+        roleKey: 'super_admin'
+      })
+    });
+    assert.equal(privEsc.status, 403);
+
+    // 3. Super Admin provisions user -> passwordHash must never leak, and user can log in
+    const adminToken = await loginAs(baseUrl, 'hari.admin@techcare360.in');
+    const createUserRes = await fetch(`${baseUrl}/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        fullName: 'Provisioned Agent',
+        email: 'prov.agent@techcare360.in',
+        password: 'AgentPassword!9',
+        roleKey: 'support_agent'
+      })
+    });
+    assert.equal(createUserRes.status, 201);
+    const createdUserJson = await createUserRes.json();
+    assert.equal(createdUserJson.data.passwordHash, undefined);
+
+    const patchUserRes = await fetch(`${baseUrl}/users/${createdUserJson.data.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: 'Active' })
+    });
+    assert.equal(patchUserRes.status, 200);
+    const patchUserJson = await patchUserRes.json();
+    assert.equal(patchUserJson.data.passwordHash, undefined);
+
+    const provisionedToken = await loginAs(baseUrl, 'prov.agent@techcare360.in', 'AgentPassword!9');
+    assert.ok(provisionedToken);
+
+    // 4. Management role is strictly read-only on ticket reopen & CSAT
+    const vpToken = await loginAs(baseUrl, 'sanjay.vp@techcare360.in');
+    const vpReopen = await fetch(`${baseUrl}/tickets/tkt-1046/reopen`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vpToken}` },
+      body: JSON.stringify({ reason: 'Test' })
+    });
+    assert.equal(vpReopen.status, 403);
+
+    const vpCsat = await fetch(`${baseUrl}/tickets/tkt-1046/csat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${vpToken}` },
+      body: JSON.stringify({ rating: 5 })
+    });
+    assert.equal(vpCsat.status, 403);
+
+    // 5. Webhook secret enforcement
+    const badWebhook = await fetch(`${baseUrl}/webhooks/zoho-desk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId: 'evt-1' })
+    });
+    assert.equal(badWebhook.status, 401);
+
+    const goodWebhook = await fetch(`${baseUrl}/webhooks/zoho-desk`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Zoho-Webhook-Secret': 'test-webhook-secret-123'
+      },
+      body: JSON.stringify({ eventId: 'evt-2' })
+    });
+    assert.equal(goodWebhook.status, 200);
+  } finally {
+    if (prevDemoAuth === undefined) delete process.env.ALLOW_DEMO_AUTH;
+    else process.env.ALLOW_DEMO_AUTH = prevDemoAuth;
+    if (prevOpenStaff === undefined) delete process.env.ALLOW_OPEN_STAFF_REGISTRATION;
+    else process.env.ALLOW_OPEN_STAFF_REGISTRATION = prevOpenStaff;
+    if (prevWebhookSecret === undefined) delete process.env.WEBHOOK_SHARED_SECRET;
+    else process.env.WEBHOOK_SHARED_SECRET = prevWebhookSecret;
+    server.close();
+  }
+});
+
+test('Milestones 4–11: Email verification, Recovery, CS Health, Omnichannel chat, Diagnostics, Books billing & 14-product integration statuses', async () => {
+  const { server, baseUrl } = await startTestServer();
+  try {
+    // 1. Email verification & forgot-password recovery flow
+    const verReq = await fetch(`${baseUrl}/auth/send-verification`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'arjun.patel@acmefinserve.com' })
+    });
+    assert.equal(verReq.status, 200);
+    const verReqJson = await verReq.json();
+    assert.ok(verReqJson.data.sandboxVerificationToken);
+
+    const verDone = await fetch(`${baseUrl}/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: verReqJson.data.sandboxVerificationToken })
+    });
+    assert.equal(verDone.status, 200);
+    assert.equal((await verDone.json()).data.emailVerified, true);
+
+    const forgotRes = await fetch(`${baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'arjun.patel@acmefinserve.com' })
+    });
+    const forgotJson = await forgotRes.json();
+    assert.ok(forgotJson.data.sandboxRecoveryToken);
+
+    const resetRes = await fetch(`${baseUrl}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: forgotJson.data.sandboxRecoveryToken, newPassword: 'NewSecurePass#2026' })
+    });
+    assert.equal(resetRes.status, 200);
+
+    // Log in with new password for Customer + Finance Exec + CS Exec + L2 Engineer
+    const custToken = await loginAs(baseUrl, 'arjun.patel@acmefinserve.com', 'NewSecurePass#2026');
+    const finToken = await loginAs(baseUrl, 'rohit.finance@techcare360.in');
+    const csToken = await loginAs(baseUrl, 'kavya.cs@techcare360.in');
+    const engToken = await loginAs(baseUrl, 'ananya.eng@techcare360.in');
+
+    // 2. Customer MUST be blocked from technical diagnostics (403) while L2 Engineer succeeds
+    const custDiag = await fetch(`${baseUrl}/diagnostics/playbooks`, {
+      headers: { 'X-TechCare-Token': custToken }
+    });
+    assert.equal(custDiag.status, 403);
+
+    const engDiag = await fetch(`${baseUrl}/diagnostics/runs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': engToken },
+      body: JSON.stringify({
+        ticketId: 'tkt-1042',
+        category: 'NETWORK_DNS_VPN',
+        title: 'MTU & IKEv2 Rekey Check',
+        targetEndpointOrHost: 'vpn-gw.novamed.io',
+        findingsSummary: 'Confirmed UDP 4500 NAT-T keepalive timeout.'
+      })
+    });
+    assert.equal(engDiag.status, 201);
+
+    // 3. Finance Exec drafts & approves Zoho Books invoice; Customer sees ONLY own org approved invoices
+    const draftInv = await fetch(`${baseUrl}/billing/invoices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': finToken },
+      body: JSON.stringify({
+        organizationId: 'org-2',
+        description: 'Custom API Integration Diagnostics',
+        amount: 15000
+      })
+    });
+    assert.equal(draftInv.status, 201);
+    const draftJson = await draftInv.json();
+
+    // Draft must NOT be visible to Customer before approval
+    const custBefore = await (
+      await fetch(`${baseUrl}/billing/invoices`, { headers: { 'X-TechCare-Token': custToken } })
+    ).json();
+    assert.equal(custBefore.data.some((i) => i.id === draftJson.data.id), false);
+
+    // Finance approves -> becomes visible to Acme customer ONLY
+    const appInv = await fetch(`${baseUrl}/billing/invoices/${draftJson.data.id}/approve`, {
+      method: 'POST',
+      headers: { 'X-TechCare-Token': finToken }
+    });
+    assert.equal(appInv.status, 200);
+
+    const custAfter = await (
+      await fetch(`${baseUrl}/billing/invoices`, { headers: { 'X-TechCare-Token': custToken } })
+    ).json();
+    assert.equal(custAfter.data.some((i) => i.id === draftJson.data.id), true);
+    assert.equal(custAfter.data.every((i) => i.organizationId === 'org-2' && i.isCustomerVisible), true);
+
+    // 4. Customer Success Executive recalculates explainable health & generates customer report job
+    const csHealth = await fetch(`${baseUrl}/customer-success/accounts/org-2/recalculate`, {
+      method: 'POST',
+      headers: { 'X-TechCare-Token': csToken }
+    });
+    assert.equal(csHealth.status, 200);
+    const csHealthJson = await csHealth.json();
+    assert.ok(Array.isArray(csHealthJson.data.evaluation.factors));
+
+    // 5. Omnichannel SalesIQ chat -> Ticket conversion + 14-product integration status check
+    const chatRes = await fetch(`${baseUrl}/omnichannel/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': custToken },
+      body: JSON.stringify({
+        summary: 'Live chat: OAuth token returning invalid scope on callback',
+        channel: 'ZOHO_SALESIQ',
+        convertToTicket: true,
+        priority: 'High'
+      })
+    });
+    assert.equal(chatRes.status, 201);
+    const chatJson = await chatRes.json();
+    assert.ok(chatJson.data.linkedTicketNumber.startsWith('TC-'));
+
+    const healthRes = await fetch(`${baseUrl}/integrations/health`, {
+      headers: { 'X-TechCare-Token': csToken }
+    });
+    assert.equal(healthRes.status, 200);
+    const healthJson = await healthRes.json();
+    assert.equal(healthJson.data.services.length, 14);
+    assert.ok(healthJson.data.services.every((s) => ['LIVE', 'CONFIGURED', 'MOCKED', 'TESTED', 'UNSUPPORTED'].includes(s.connectionStatus)));
   } finally {
     server.close();
   }

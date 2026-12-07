@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, AlertCircle, Info } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/apiClient';
 import { RegisterPrefill, RoleKey } from '../types/techcare';
 import { BrandLogo } from '../components/common/BrandLogo';
 
@@ -20,11 +21,23 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
   const [domain, setDomain] = useState('');
   const [departmentId, setDepartmentId] = useState('dept-1');
   const [skillsText, setSkillsText] = useState('Networking, VPN, Cloud');
+  const [staffInviteCode, setStaffInviteCode] = useState('');
+  const [staffInviteRequired, setStaffInviteRequired] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    apiRequest<{ staffInviteRequired?: boolean }>('/auth/meta')
+      .then((meta) => {
+        if (typeof meta.staffInviteRequired === 'boolean') {
+          setStaffInviteRequired(meta.staffInviteRequired);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const authProvider = prefill?.authProvider || 'local';
-  const isStaff = roleKey !== 'customer' && roleKey !== 'management';
+  const isStaff = roleKey !== 'customer' && roleKey !== 'read_only_manager';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +58,8 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
         domain,
         departmentId,
         skills,
-        authProvider
+        authProvider,
+        staffInviteCode: roleKey !== 'customer' ? staffInviteCode.trim() : undefined
       });
       // Automatically move to Login page after registration completes
       onGoLogin(
@@ -126,11 +140,13 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
                 >
                   <option value="customer">Customer (Self-Service Portal)</option>
-                  <option value="technical_engineer">Technical Engineer</option>
-                  <option value="support_agent">Support Agent</option>
-                  <option value="support_manager">Support Manager</option>
-                  <option value="management">Management (Read-Only KPIs)</option>
-                  <option value="super_admin">Super Admin</option>
+                  <option value="support_agent_l1">Support Agent L1</option>
+                  <option value="support_engineer_l2">Support Engineer L2</option>
+                  <option value="support_team_lead">Support Team Lead</option>
+                  <option value="customer_success_exec">Customer Success Executive</option>
+                  <option value="finance_exec">Finance Executive</option>
+                  <option value="system_admin">System Administrator</option>
+                  <option value="read_only_manager">Read-Only Manager</option>
                 </select>
               </div>
               <div>
@@ -172,6 +188,21 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
               </div>
             )}
 
+            {roleKey !== 'customer' && staffInviteRequired && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-1.5">
+                <label className="block text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  Staff Invite Code * (Required for internal/admin roles)
+                </label>
+                <input
+                  required
+                  value={staffInviteCode}
+                  onChange={(e) => setStaffInviteCode(e.target.value)}
+                  placeholder="Enter invite code issued by Super Admin"
+                  className="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900"
+                />
+              </div>
+            )}
+
             {isStaff && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                 <div>
@@ -187,7 +218,7 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
                     <option value="dept-4">Cloud &amp; Database Ops (CLD)</option>
                   </select>
                 </div>
-                {(roleKey === 'technical_engineer' || roleKey === 'support_agent') && (
+                {(roleKey === 'support_engineer_l2' || roleKey === 'support_agent_l1') && (
                   <div>
                     <label className="block text-xs font-semibold mb-1">Technical Skills (comma separated)</label>
                     <input

@@ -1,7 +1,8 @@
 'use strict';
 
+const crypto = require('crypto');
 const express = require('express');
-const { ALL_ROLES, ROLES, ROLE_PERMISSIONS } = require('../config/constants');
+const { ALL_ROLES, ROLES, ROLE_PERMISSIONS, normalizeRoleKey } = require('../config/constants');
 const { requireAuth, sanitizeUser } = require('../middleware/auth');
 const { hashPassword, verifyPassword, signSessionToken } = require('../utils/cryptoAuth');
 const { recordAudit } = require('../services/auditService');
@@ -48,7 +49,9 @@ function createAuthRouter(repo) {
       data: {
         departments,
         roles: ALL_ROLES,
-        googleConfigured
+        googleConfigured,
+        demoAuthEnabled: process.env.ALLOW_DEMO_AUTH === 'true',
+        staffInviteRequired: process.env.ALLOW_OPEN_STAFF_REGISTRATION !== 'true'
       }
     });
   });
@@ -92,7 +95,16 @@ function createAuthRouter(repo) {
     user.lastLoginAt = new Date().toISOString();
     repo.persist({
       table: 'app_users',
-      row: { email: user.email, fullName: user.fullName, roleKey: user.roleKey, status: user.status }
+      uniqueKey: user.email,
+      row: {
+        catalystZuid: user.catalystZuid,
+        email: user.email,
+        fullName: user.fullName,
+        roleKey: user.roleKey,
+        organizationId: user.organizationId,
+        departmentId: user.departmentId || '',
+        status: user.status
+      }
     });
 
     const token = signSessionToken(user);
@@ -116,37 +128,74 @@ function createAuthRouter(repo) {
 
   /**
    * Google Sign-In:
-   * - Existing user (with matching role) -> logs in directly & returns session token.
+   * - Requires a valid Google ID token (verified with Google tokeninfo), an active Catalyst user session,
+   *   or explicit sandbox mode (ALLOW_DEMO_AUTH=true).
+   * - Existing active user (with matching role) -> logs in directly & returns session token.
    * - New user OR unrecognized email OR requesting a new role -> returns REGISTRATION_REQUIRED
    *   so the frontend automatically routes to /register with pre-filled Google details.
    */
   router.post('/google', async (req, res) => {
     const { email, fullName, googleIdToken, requestedRole } = req.body || {};
-    let verifiedEmail = email;
+    let verifiedEmail = null;
     let verifiedName = fullName;
 
-    // Optional live Google ID token verification when client passes a real GIS credential
     if (googleIdToken) {
       try {
         const resp = await fetch(
           `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(googleIdToken)}`
         );
-        if (resp.ok) {
-          const info = await resp.json();
-          if (info.email) {
-            verifiedEmail = info.email;
-            verifiedName = info.name || verifiedName || info.email.split('@')[0];
-          }
+        if (!resp.ok) {
+          return res.status(401).json({
+            success: false,
+            error: { code: 'INVALID_GOOGLE_TOKEN', message: 'Google ID token could not be verified.' }
+          });
+        }
+        const info = await resp.json();
+        if (
+          !info.email ||
+          info.email_verified === 'false' ||
+          info.email_verified === false ||
+          (process.env.GOOGLE_CLIENT_ID && info.aud !== process.env.GOOGLE_CLIENT_ID)
+        ) {
+          return res.status(401).json({
+            success: false,
+            error: { code: 'INVALID_GOOGLE_TOKEN', message: 'Google token failed audience or email verification.' }
+          });
+        }
+        verifiedEmail = info.email;
+        verifiedName = info.name || verifiedName || info.email.split('@')[0];
+      } catch (_err) {
+        return res.status(401).json({
+          success: false,
+          error: { code: 'INVALID_GOOGLE_TOKEN', message: 'Failed to verify Google ID token.' }
+        });
+      }
+    } else if (req.catalystApp) {
+      try {
+        const catalystUser = await req.catalystApp.getCurrentUser();
+        if (catalystUser && catalystUser.email_id) {
+          verifiedEmail = catalystUser.email_id;
+          verifiedName =
+            [catalystUser.first_name, catalystUser.last_name].filter(Boolean).join(' ') ||
+            verifiedName ||
+            verifiedEmail.split('@')[0];
         }
       } catch (_err) {
-        // Ignore network error in offline sandbox
+        // Not signed in via Catalyst Auth session
       }
     }
 
+    if (!verifiedEmail && process.env.ALLOW_DEMO_AUTH === 'true') {
+      verifiedEmail = email;
+    }
+
     if (!verifiedEmail) {
-      return res.status(400).json({
+      return res.status(googleIdToken || !email ? 401 : 401).json({
         success: false,
-        error: { code: 'VALIDATION_ERROR', message: 'Google account email is required.' }
+        error: {
+          code: 'GOOGLE_VERIFICATION_REQUIRED',
+          message: 'Verified Google ID token is required unless ALLOW_DEMO_AUTH=true is enabled in sandbox mode.'
+        }
       });
     }
 
@@ -170,9 +219,28 @@ function createAuthRouter(repo) {
       });
     }
 
+    if (user.status !== 'Active') {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'ACCOUNT_DISABLED', message: 'Your account is currently disabled.' }
+      });
+    }
+
     user.lastLoginAt = new Date().toISOString();
     user.authProvider = 'google';
-    repo.persist();
+    repo.persist({
+      table: 'app_users',
+      uniqueKey: user.email,
+      row: {
+        catalystZuid: user.catalystZuid,
+        email: user.email,
+        fullName: user.fullName,
+        roleKey: user.roleKey,
+        organizationId: user.organizationId,
+        departmentId: user.departmentId || '',
+        status: user.status
+      }
+    });
 
     const token = signSessionToken(user);
     recordAudit(repo, {
@@ -195,18 +263,21 @@ function createAuthRouter(repo) {
   });
 
   // Full Multi-Role Registration (stores user, org, and engineer profile in DB, then directs to Login)
-  router.post('/register', async (req, res) => {
+  async function handleRegister(req, res) {
     const {
       fullName,
       email,
       password,
-      roleKey = ROLES.CUSTOMER,
+      roleKey: rawRoleKey = ROLES.CUSTOMER,
       organizationName,
       domain,
       departmentId = 'dept-1',
       skills = [],
-      authProvider = 'local'
+      authProvider = 'local',
+      staffInviteCode = ''
     } = req.body || {};
+
+    const roleKey = normalizeRoleKey(rawRoleKey);
 
     if (!fullName || !email || (!password && authProvider !== 'google')) {
       return res.status(400).json({
@@ -215,11 +286,27 @@ function createAuthRouter(repo) {
       });
     }
 
-    if (!ALL_ROLES.includes(roleKey)) {
+    if (!roleKey || !ALL_ROLES.includes(roleKey)) {
       return res.status(400).json({
         success: false,
         error: { code: 'VALIDATION_ERROR', message: 'Invalid role selected.' }
       });
+    }
+
+    if (roleKey !== ROLES.CUSTOMER) {
+      const isSuperAdminActor = req.authUser && req.authUser.roleKey === ROLES.SUPER_ADMIN;
+      const openStaffMode = process.env.ALLOW_OPEN_STAFF_REGISTRATION === 'true';
+      const configuredInvite = process.env.TECHCARE_STAFF_INVITE_CODE;
+      const validInvite = Boolean(configuredInvite && staffInviteCode && staffInviteCode === configuredInvite);
+      if (!isSuperAdminActor && !openStaffMode && !validInvite) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN_ROLE',
+            message: 'Privileged staff roles require administrator provisioning or a valid staff invite code.'
+          }
+        });
+      }
     }
 
     if (repo.findUserByEmail(email)) {
@@ -368,12 +455,14 @@ function createAuthRouter(repo) {
       },
       meta: { correlationId: req.correlationId }
     });
-  });
+  }
+
+  router.post('/register', handleRegister);
 
   // Backwards-compatible alias
   router.post('/register-customer', (req, res) => {
     req.body = { ...(req.body || {}), roleKey: ROLES.CUSTOMER };
-    return router.handle({ ...req, url: '/register', path: '/register' }, res, () => {});
+    return handleRegister(req, res);
   });
 
   // Update Own Profile (Full Name, Department, Technician Availability/Skills, Password)
@@ -422,11 +511,14 @@ function createAuthRouter(repo) {
 
     repo.persist({
       table: 'app_users',
+      uniqueKey: user.email,
       row: {
         catalystZuid: user.catalystZuid,
         email: user.email,
         fullName: user.fullName,
         roleKey: user.roleKey,
+        organizationId: user.organizationId,
+        departmentId: user.departmentId || '',
         status: user.status
       }
     });
@@ -455,6 +547,161 @@ function createAuthRouter(repo) {
       details: `Signed out (${req.authUser.email})`
     });
     res.json({ success: true, data: { loggedOut: true }, meta: { correlationId: req.correlationId } });
+  });
+
+  // --- Email Verification Workflow ---
+  router.post('/send-verification', (req, res) => {
+    const { email } = req.body || {};
+    const user = repo.findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'RESOURCE_NOT_FOUND', message: 'No registered user found for this email.' }
+      });
+    }
+    const token = crypto.randomBytes(16).toString('hex');
+    const store = repo.state.verificationTokens || (repo.state.verificationTokens = {});
+    store[token] = {
+      userId: user.id,
+      email: user.email,
+      expiresAt: Date.now() + 30 * 60 * 1000
+    };
+    repo.persist();
+    const zohoMailLive = Boolean(process.env.ZOHO_MAIL_ACCESS_TOKEN && process.env.ZOHO_MAIL_ACCOUNT_ID);
+    return res.json({
+      success: true,
+      data: {
+        sent: true,
+        deliveryMode: zohoMailLive ? 'ZOHO_MAIL_LIVE' : 'SANDBOX_MODE',
+        message: zohoMailLive
+          ? `Verification link dispatched to ${user.email}.`
+          : `Zoho Mail is running in sandbox mode. Use verification token for local confirmation.`,
+        ...(process.env.NODE_ENV !== 'production' || !zohoMailLive ? { sandboxVerificationToken: token } : {})
+      },
+      meta: { correlationId: req.correlationId }
+    });
+  });
+
+  router.post('/verify-email', (req, res) => {
+    const { token } = req.body || {};
+    const store = repo.state.verificationTokens || {};
+    const record = token ? store[String(token).trim()] : null;
+    if (!record || Date.now() > record.expiresAt) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_OR_EXPIRED_TOKEN', message: 'Verification token is invalid or expired.' }
+      });
+    }
+    const user = repo.findUserById(record.userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'RESOURCE_NOT_FOUND', message: 'Account not found.' }
+      });
+    }
+    user.emailVerified = true;
+    delete store[String(token).trim()];
+    repo.persist({
+      table: 'app_users',
+      uniqueKey: user.email,
+      row: {
+        catalystZuid: user.catalystZuid,
+        email: user.email,
+        fullName: user.fullName,
+        roleKey: user.roleKey,
+        organizationId: user.organizationId,
+        departmentId: user.departmentId || '',
+        status: user.status
+      }
+    });
+    recordAudit(repo, {
+      actorUser: sanitizeUser(user),
+      action: 'EMAIL_VERIFIED',
+      entityType: 'USER',
+      entityId: user.id,
+      details: `Verified email for ${user.email}`
+    });
+    return res.json({ success: true, data: { emailVerified: true, email: user.email }, meta: { correlationId: req.correlationId } });
+  });
+
+  // --- Forgot Password & Account Recovery Workflow ---
+  router.post('/forgot-password', (req, res) => {
+    const { email } = req.body || {};
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Email address is required.' }
+      });
+    }
+    const user = repo.findUserByEmail(email);
+    const zohoMailLive = Boolean(process.env.ZOHO_MAIL_ACCESS_TOKEN && process.env.ZOHO_MAIL_ACCOUNT_ID);
+    let sandboxRecoveryToken = null;
+    if (user) {
+      const resetToken = crypto.randomBytes(16).toString('hex');
+      const store = repo.state.passwordResetTokens || (repo.state.passwordResetTokens = {});
+      store[resetToken] = {
+        userId: user.id,
+        email: user.email,
+        expiresAt: Date.now() + 20 * 60 * 1000
+      };
+      repo.persist();
+      if (process.env.NODE_ENV !== 'production' || !zohoMailLive) {
+        sandboxRecoveryToken = resetToken;
+      }
+      recordAudit(repo, {
+        actorUser: sanitizeUser(user),
+        action: 'PASSWORD_RESET_REQUESTED',
+        entityType: 'USER',
+        entityId: user.id,
+        details: `Initiated account recovery for ${user.email}`
+      });
+    }
+    return res.json({
+      success: true,
+      data: {
+        accepted: true,
+        deliveryMode: zohoMailLive ? 'ZOHO_MAIL_LIVE' : 'SANDBOX_MODE',
+        message: 'If an account exists for that email, recovery instructions have been generated.',
+        ...(sandboxRecoveryToken ? { sandboxRecoveryToken } : {})
+      },
+      meta: { correlationId: req.correlationId }
+    });
+  });
+
+  router.post('/reset-password', (req, res) => {
+    const { token, newPassword } = req.body || {};
+    if (!token || !newPassword || String(newPassword).length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Valid recovery token and a new password (min 8 chars) are required.' }
+      });
+    }
+    const store = repo.state.passwordResetTokens || {};
+    const record = store[String(token).trim()];
+    if (!record || Date.now() > record.expiresAt) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_OR_EXPIRED_TOKEN', message: 'Recovery token is invalid or expired.' }
+      });
+    }
+    const user = repo.findUserById(record.userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'RESOURCE_NOT_FOUND', message: 'Account not found.' }
+      });
+    }
+    user.passwordHash = hashPassword(newPassword);
+    delete store[String(token).trim()];
+    repo.persist();
+    recordAudit(repo, {
+      actorUser: sanitizeUser(user),
+      action: 'PASSWORD_RESET_COMPLETED',
+      entityType: 'USER',
+      entityId: user.id,
+      details: `Completed password recovery for ${user.email}`
+    });
+    return res.json({ success: true, data: { reset: true, email: user.email }, meta: { correlationId: req.correlationId } });
   });
 
   return router;

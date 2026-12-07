@@ -1,22 +1,28 @@
 export type RoleKey =
-  | 'super_admin'
-  | 'support_manager'
-  | 'support_agent'
-  | 'technical_engineer'
   | 'customer'
-  | 'management';
+  | 'support_agent_l1'
+  | 'support_engineer_l2'
+  | 'support_team_lead'
+  | 'customer_success_exec'
+  | 'finance_exec'
+  | 'system_admin'
+  | 'read_only_manager';
 
 export type NavSection =
   | 'dashboard'
   | 'tickets'
+  | 'omnichannel'
   | 'customers'
+  | 'customer-success'
   | 'incidents'
   | 'problems'
+  | 'diagnostics'
   | 'sla'
   | 'escalations'
   | 'technicians'
   | 'knowledge'
   | 'remote-support'
+  | 'billing'
   | 'assets'
   | 'changes'
   | 'reports'
@@ -28,6 +34,8 @@ export type NavSection =
   | 'service-catalogue'
   | 'monitoring'
   | 'enterprise-ops';
+
+export type IntegrationConnectionStatus = 'LIVE' | 'CONFIGURED' | 'MOCKED' | 'TESTED' | 'UNSUPPORTED';
 
 export interface AuthUser {
   id: string;
@@ -275,11 +283,104 @@ export interface IntegrationLog {
 
 export interface IntegrationServiceHealth {
   serviceName: string;
+  productLabel?: string;
+  purpose?: string;
+  connectionStatus: IntegrationConnectionStatus;
+  configurationHint?: string;
   mode: string;
-  status: 'Healthy' | 'Retrying' | 'Degraded';
+  status: 'Healthy' | 'Retrying' | 'Degraded' | 'Config Required' | 'Unsupported';
   pendingRetries: number;
   failedCount: number;
   lastCheckedAt: string;
+}
+
+export interface DiagnosticRun {
+  id: string;
+  ticketId: string | null;
+  ticketNumber: string | null;
+  category: 'HTTP' | 'NETWORK_DNS_VPN' | 'WINDOWS_AD' | 'API_REQUEST' | 'OAUTH_PERMISSIONS';
+  title: string;
+  targetEndpointOrHost: string;
+  checklistSteps: Array<{ step: string; passed: boolean; observation: string }>;
+  findingsSummary: string;
+  recommendedAction: string;
+  runByUserId: string;
+  runByName: string;
+  createdAt: string;
+}
+
+export interface SupportPlaybook {
+  id: string;
+  code: string;
+  category: DiagnosticRun['category'];
+  title: string;
+  symptoms: string[];
+  steps: string[];
+  escalationCriteria: string;
+}
+
+export interface ServiceInvoice {
+  id: string;
+  invoiceNumber: string;
+  booksInvoiceId: string | null;
+  organizationId: string;
+  organizationName: string;
+  ticketId: string | null;
+  description: string;
+  lineItems: Array<{ name: string; qty: number; rate: number }>;
+  currency: string;
+  amount: number;
+  status: 'Draft' | 'Finance Approved' | 'Issued' | 'Paid' | 'Voided';
+  isCustomerVisible: boolean;
+  approvedByUserId: string | null;
+  approvedByName: string | null;
+  dueDate: string;
+  createdAt: string;
+}
+
+export interface ChannelEvent {
+  id: string;
+  channel: 'ZOHO_SALESIQ' | 'ZOHO_MAIL' | 'ZOHO_FORMS' | 'ZOHO_DESK' | 'CUSTOMER_PORTAL';
+  externalRef: string;
+  organizationId: string;
+  contactEmail: string;
+  contactName: string;
+  summary: string;
+  status: 'Received' | 'Converted to Ticket' | 'Replied';
+  linkedTicketId: string | null;
+  linkedTicketNumber: string | null;
+  createdAt: string;
+}
+
+export interface SyncCheckpoint {
+  id: string;
+  serviceName: string;
+  entityType: string;
+  lastSyncedAt: string;
+  recordsSynced: number;
+  cursor: string;
+  status: 'OK' | 'PENDING' | 'FAILED';
+}
+
+export interface WorkflowExecutionLog {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  triggerEvent: string;
+  entityRef: string;
+  outcome: 'Executed' | 'Skipped' | 'Failed';
+  executedAt: string;
+}
+
+export interface CustomerReportJob {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  reportType: 'Monthly SLA & Health' | 'Agent Scorecard' | 'Escalation Audit' | 'Billing Summary';
+  periodLabel: string;
+  status: 'Completed' | 'Queued';
+  generatedBy: string;
+  createdAt: string;
 }
 
 export interface NotificationItem {

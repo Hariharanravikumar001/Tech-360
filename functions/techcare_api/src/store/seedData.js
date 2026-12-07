@@ -233,15 +233,50 @@ function createInitialSeed() {
         email: 'sanjay.vp@techcare360.in',
         passwordHash: DEFAULT_SEED_PASSWORD_HASH,
         authProvider: 'local',
-        fullName: 'Sanjay Kapoor (VP Support Operations)',
-        roleKey: ROLES.MANAGEMENT,
+        fullName: 'Sanjay Kapoor (Read-Only Manager)',
+        roleKey: ROLES.READ_ONLY_MANAGER,
         organizationId: 'org-1',
         departmentId: null,
         crmContactId: null,
         deskContactId: null,
         isPrimaryContact: false,
+        emailVerified: true,
         status: 'Active',
         lastLoginAt: hoursAgo(1)
+      },
+      {
+        id: 'usr-cs-1',
+        catalystZuid: 'ZUID-30002',
+        email: 'kavya.cs@techcare360.in',
+        passwordHash: DEFAULT_SEED_PASSWORD_HASH,
+        authProvider: 'local',
+        fullName: 'Kavya Menon (Customer Success Exec)',
+        roleKey: ROLES.CUSTOMER_SUCCESS_EXEC,
+        organizationId: 'org-1',
+        departmentId: null,
+        crmContactId: null,
+        deskContactId: 'DSK-AG-07',
+        isPrimaryContact: false,
+        emailVerified: true,
+        status: 'Active',
+        lastLoginAt: minutesAgo(22)
+      },
+      {
+        id: 'usr-fin-1',
+        catalystZuid: 'ZUID-30003',
+        email: 'rohit.finance@techcare360.in',
+        passwordHash: DEFAULT_SEED_PASSWORD_HASH,
+        authProvider: 'local',
+        fullName: 'Rohit Bhatia (Finance Executive)',
+        roleKey: ROLES.FINANCE_EXEC,
+        organizationId: 'org-1',
+        departmentId: null,
+        crmContactId: null,
+        deskContactId: null,
+        isPrimaryContact: false,
+        emailVerified: true,
+        status: 'Active',
+        lastLoginAt: minutesAgo(45)
       }
     ],
     technicians: [
@@ -1228,7 +1263,7 @@ function createInitialSeed() {
         id: 'aud-2',
         actorId: 'usr-tech-3',
         actorName: 'Divya Menon',
-        actorRole: ROLES.TECHNICAL_ENGINEER,
+        actorRole: ROLES.SUPPORT_ENGINEER_L2,
         action: 'MAJOR_INCIDENT_DECLARED',
         entityType: 'INCIDENT',
         entityId: 'INC-2026-009',
@@ -1236,6 +1271,197 @@ function createInitialSeed() {
         createdAt: minutesAgo(48)
       }
     ],
+    supportPlaybooks: [
+      {
+        id: 'pb-http',
+        code: 'PB-HTTP-5XX',
+        category: 'HTTP',
+        title: 'HTTP 401 / 403 / 502 / 503 Gateway Triage',
+        symptoms: ['502 Bad Gateway', '503 Service Unavailable', '401 INVALID_TOKEN', 'Webhook timeout'],
+        steps: [
+          'Capture full request/response headers, status code, and X-Correlation-Id.',
+          'Check upstream health endpoint and TLS certificate chain expiration.',
+          'Verify proxy header forwarding (avoid Authorization Bearer proxy collision if using custom session token).',
+          'Confirm upstream worker pool saturation and retry queue backlog.'
+        ],
+        escalationCriteria: 'Escalate to L2 + declare Incident if >= 2 organizations hit 5xx within 15 minutes.'
+      },
+      {
+        id: 'pb-net',
+        code: 'PB-NET-DNS-VPN',
+        category: 'NETWORK_DNS_VPN',
+        title: 'DNS, DHCP, TCP/IP & IKEv2 VPN Diagnostics',
+        symptoms: ['DNS resolution failure', 'DHCP lease exhaustion', 'VPN Phase 2 SA drop', 'Packet loss'],
+        steps: [
+          'Run nslookup/dig against corporate internal resolver vs public DNS.',
+          'Verify DHCP scope utilization and lease duration on edge subnet.',
+          'Check MTU clamping (1380-1400 bytes) and TCP handshake RTT across IPSec tunnel.',
+          'Verify UDP 500/4500 NAT-T firewall rules and gateway firmware logs.'
+        ],
+        escalationCriteria: 'Escalate to Network L2 Engineer if tunnel rekey drops every <= 15 minutes.'
+      },
+      {
+        id: 'pb-ad',
+        code: 'PB-WIN-AD',
+        category: 'WINDOWS_AD',
+        title: 'Windows & Active Directory Authentication Triage',
+        symptoms: ['Account lockout loop', 'Kerberos clock skew', 'GPO not applying', 'LDAP bind failure'],
+        steps: [
+          'Check NTP/w32tm drift (< 5 minutes required for Kerberos TGT/SAML assertions).',
+          'Inspect Security Event IDs 4625, 4740, and 4771 on Domain Controllers.',
+          'Run gpresult /r and test LDAPS port 636 certificate chain validity.',
+          'Identify stale cached service credentials or scheduled tasks triggering lockouts.'
+        ],
+        escalationCriteria: 'Escalate to Identity L2 Engineer for DC replication or SAML IdP drift.'
+      },
+      {
+        id: 'pb-api',
+        code: 'PB-API-REST',
+        category: 'API_REQUEST',
+        title: 'REST API Payload, Schema & Rate-Limit Diagnostics',
+        symptoms: ['400 INVALID_PARAMETER_VALUE', '429 Rate Limit Exceeded', 'JSON parse mismatch', 'Idempotency conflict'],
+        steps: [
+          'Validate required headers (Content-Type, orgId / X-Correlation-Id, Idempotency-Key).',
+          'Compare payload field API names and enum values against Zoho module schema.',
+          'Check X-RateLimit-Remaining / Retry-After headers and bounded exponential backoff.',
+          'Verify data center domain match (.in vs .com vs .eu vs .com.au).'
+        ],
+        escalationCriteria: 'Escalate to App/API L2 Engineer if deterministic 422/500 persists after payload fix.'
+      },
+      {
+        id: 'pb-oauth',
+        code: 'PB-OAUTH-SCOPES',
+        category: 'OAUTH_PERMISSIONS',
+        title: 'OAuth 2.0 Token Expiry, Refresh & Scope Verification',
+        symptoms: ['INVALID_OAUTHTOKEN', 'INVALID_SCOPE', 'Refresh token revoked', 'Cross-DC token mismatch'],
+        steps: [
+          'Verify OAuth accounts domain matches target Zoho organization DC (e.g. accounts.zoho.in).',
+          'Confirm minimum required scopes (e.g. Desk.tickets.ALL, ZohoCRM.modules.READ, ZohoBooks.invoices.CREATE).',
+          'Test refresh_token exchange cleanly on server-side only without exposing secrets.',
+          'Check user role/profile permissions inside the target Zoho organization.'
+        ],
+        escalationCriteria: 'Escalate to System Administrator to re-authorize OAuth grant or adjust scopes.'
+      }
+    ],
+    diagnosticRuns: [
+      {
+        id: 'diag-1',
+        ticketId: 'tkt-1041',
+        ticketNumber: 'TC-1041',
+        category: 'OAUTH_PERMISSIONS',
+        title: 'SAML Assertion Clock Skew & OAuth Scope Check',
+        targetEndpointOrHost: 'sso-edge-01.techcare360.in',
+        checklistSteps: [
+          { step: 'Verify NTP clock drift < 300s', passed: false, observation: 'Detected +342s drift on sso-edge-02' },
+          { step: 'Validate Zoho DC accounts endpoint', passed: true, observation: 'accounts.zoho.in reachable (42ms)' },
+          { step: 'Verify IdP X.509 certificate validity', passed: true, observation: 'Expires in 214 days' }
+        ],
+        findingsSummary: 'Clock skew (+342s) exceeded 300s SAML NotBefore assertion window.',
+        recommendedAction: 'Restart chronyd on sso-edge-02 and link ticket to INC-2026-009.',
+        runByUserId: 'usr-tech-3',
+        runByName: 'Divya Menon (Security & Auth Engineer)',
+        createdAt: minutesAgo(35)
+      }
+    ],
+    serviceInvoices: [
+      {
+        id: 'inv-1',
+        invoiceNumber: 'INV-TC-2026-0101',
+        booksInvoiceId: null,
+        organizationId: 'org-2',
+        organizationName: 'Acme FinServe Pvt Ltd',
+        ticketId: 'tkt-1041',
+        description: 'Emergency After-Hours SAML War Room & SLA Remediation Retainer',
+        lineItems: [
+          { name: 'Critical Incident War Room Engineering (4 hrs)', qty: 4, rate: 4500 },
+          { name: 'Custom Auth Edge Audit & Remediation', qty: 1, rate: 12000 }
+        ],
+        currency: 'INR',
+        amount: 30000,
+        status: 'Finance Approved',
+        isCustomerVisible: true,
+        approvedByUserId: 'usr-fin-1',
+        approvedByName: 'Rohit Bhatia (Finance Executive)',
+        dueDate: '2026-12-20',
+        createdAt: hoursAgo(6)
+      },
+      {
+        id: 'inv-2',
+        invoiceNumber: 'INV-TC-2026-0102',
+        booksInvoiceId: null,
+        organizationId: 'org-3',
+        organizationName: 'NovaMed Health Systems',
+        ticketId: 'tkt-1042',
+        description: 'IKEv2 VPN Gateway Reconfiguration & Load Failover Validation (Draft)',
+        lineItems: [{ name: 'Network L2 Diagnostics & MTU Optimization', qty: 2, rate: 5000 }],
+        currency: 'INR',
+        amount: 10000,
+        status: 'Draft',
+        isCustomerVisible: false,
+        approvedByUserId: null,
+        approvedByName: null,
+        dueDate: '2026-12-28',
+        createdAt: hoursAgo(2)
+      }
+    ],
+    channelEvents: [
+      {
+        id: 'chn-1',
+        channel: 'ZOHO_SALESIQ',
+        externalRef: 'SIQ-CHAT-9012',
+        organizationId: 'org-2',
+        contactEmail: 'arjun.patel@acmefinserve.com',
+        contactName: 'Arjun Patel',
+        summary: 'Visitor reported recurring 401 SAML callback failures in live chat.',
+        status: 'Converted to Ticket',
+        linkedTicketId: 'tkt-1041',
+        linkedTicketNumber: 'TC-1041',
+        createdAt: minutesAgo(95)
+      },
+      {
+        id: 'chn-2',
+        channel: 'ZOHO_FORMS',
+        externalRef: 'FRM-REQ-4421',
+        organizationId: 'org-4',
+        contactEmail: 'vikram.das@kineticretail.in',
+        contactName: 'Vikram Das',
+        summary: 'Requesting monthly SLA performance compliance report PDF for retail stores.',
+        status: 'Received',
+        linkedTicketId: null,
+        linkedTicketNumber: null,
+        createdAt: minutesAgo(18)
+      }
+    ],
+    syncCheckpoints: [
+      { id: 'chk-desk', serviceName: 'ZOHO_DESK', entityType: 'tickets', lastSyncedAt: minutesAgo(5), recordsSynced: 6, cursor: 'page-1', status: 'OK' },
+      { id: 'chk-crm', serviceName: 'ZOHO_CRM', entityType: 'accounts', lastSyncedAt: minutesAgo(15), recordsSynced: 4, cursor: 'page-1', status: 'PENDING' },
+      { id: 'chk-books', serviceName: 'ZOHO_BOOKS', entityType: 'invoices', lastSyncedAt: minutesAgo(30), recordsSynced: 2, cursor: 'page-1', status: 'OK' }
+    ],
+    workflowExecutionLogs: [
+      {
+        id: 'wfx-1',
+        ruleId: 'wf-1',
+        ruleName: 'Auto-Escalate Critical SLA at 85%',
+        triggerEvent: 'SLA_THRESHOLD_85',
+        entityRef: 'TC-1041',
+        outcome: 'Executed',
+        executedAt: minutesAgo(14)
+      }
+    ],
+    customerReportJobs: [
+      {
+        id: 'rep-1',
+        organizationId: 'org-2',
+        organizationName: 'Acme FinServe Pvt Ltd',
+        reportType: 'Monthly SLA & Health',
+        periodLabel: 'Nov 2026',
+        status: 'Completed',
+        generatedBy: 'Kavya Menon',
+        createdAt: hoursAgo(12)
+      }
+    ],
+    verificationTokens: {},
+    passwordResetTokens: {},
     idempotencyKeys: {}
   };
 }

@@ -2,7 +2,17 @@
 
 const crypto = require('crypto');
 
-const TOKEN_SECRET = process.env.TECHCARE_TOKEN_SECRET || 'techcare360-dev-hmac-secret-change-in-prod';
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getTokenSecret() {
+  if (process.env.TECHCARE_TOKEN_SECRET) {
+    return process.env.TECHCARE_TOKEN_SECRET;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('TECHCARE_TOKEN_SECRET environment variable must be configured in production.');
+  }
+  return EPHEMERAL_DEV_SECRET;
+}
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
@@ -27,14 +37,14 @@ function signSessionToken(user) {
     exp: Date.now() + 24 * 60 * 60 * 1000
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  const sig = crypto.createHmac('sha256', getTokenSecret()).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
 
 function verifySessionToken(token) {
   if (!token || !token.includes('.')) return null;
   const [encoded, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  const expected = crypto.createHmac('sha256', getTokenSecret()).update(encoded).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {

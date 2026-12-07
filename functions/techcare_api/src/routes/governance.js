@@ -5,6 +5,7 @@ const { ROLES, INTERNAL_ROLES } = require('../config/constants');
 const { requireAuth, requireRoles } = require('../middleware/auth');
 const { evaluateTicketSlaStatus } = require('../services/slaEngine');
 const { logIntegrationCall } = require('../adapters/zohoAdapters');
+const { buildIntegrationCatalog } = require('../adapters/zohoOAuthManager');
 const { recordAudit } = require('../services/auditService');
 
 function createGovernanceRouter(repo) {
@@ -102,24 +103,17 @@ function createGovernanceRouter(repo) {
   // --- Integrations & Retry Queue ---
   router.get('/integrations/health', requireAuth, requireRoles(...INTERNAL_ROLES), (req, res) => {
     const logs = repo.getCollection('integrationLogs');
-    const services = ['ZOHO_DESK', 'ZOHO_CRM', 'ZOHO_ASSIST', 'ZOHO_ANALYTICS', 'ZOHO_MAIL', 'ZOHO_CLIQ'];
-    const summary = services.map((serviceName) => {
-      const svcLogs = logs.filter((l) => l.serviceName === serviceName);
-      const pendingRetries = svcLogs.filter((l) => l.status === 'PENDING_RETRY').length;
-      const failed = svcLogs.filter((l) => l.status === 'FAILED').length;
-      return {
-        serviceName,
-        mode: process.env.ZOHO_DESK_ACCESS_TOKEN && serviceName === 'ZOHO_DESK' ? 'LIVE_OAUTH' : 'SANDBOX_ADAPTER',
-        status: failed > 0 ? 'Degraded' : pendingRetries > 0 ? 'Retrying' : 'Healthy',
-        pendingRetries,
-        failedCount: failed,
-        lastCheckedAt: svcLogs[0] ? svcLogs[0].createdAt : new Date().toISOString()
-      };
-    });
+    const summary = buildIntegrationCatalog(repo);
 
     res.json({
       success: true,
-      data: { services: summary, logs, catalystDb: repo.catalystBridge.getStatus() },
+      data: {
+        services: summary,
+        logs,
+        syncCheckpoints: repo.getCollection('syncCheckpoints'),
+        workflowExecutionLogs: repo.getCollection('workflowExecutionLogs'),
+        catalystDb: repo.catalystBridge.getStatus()
+      },
       meta: { correlationId: req.correlationId }
     });
   });
@@ -153,7 +147,14 @@ function createGovernanceRouter(repo) {
           devopsReleases: repo.getCollection('devopsReleases').length,
           slaPolicies: repo.getCollection('slaPolicies').length,
           auditLogs: repo.getCollection('auditLogs').length,
-          integrationLogs: repo.getCollection('integrationLogs').length
+          integrationLogs: repo.getCollection('integrationLogs').length,
+          diagnosticRuns: repo.getCollection('diagnosticRuns').length,
+          supportPlaybooks: repo.getCollection('supportPlaybooks').length,
+          serviceInvoices: repo.getCollection('serviceInvoices').length,
+          channelEvents: repo.getCollection('channelEvents').length,
+          syncCheckpoints: repo.getCollection('syncCheckpoints').length,
+          workflowExecutionLogs: repo.getCollection('workflowExecutionLogs').length,
+          customerReportJobs: repo.getCollection('customerReportJobs').length
         }
       },
       meta: { correlationId: req.correlationId }
@@ -249,6 +250,22 @@ function createGovernanceRouter(repo) {
 
   // --- Omnichannel Webhook Ingestion (SalesIQ / Forms / Desk / Flow) ---
   router.post('/webhooks/:source', (req, res) => {
+    const configuredSecret = process.env.WEBHOOK_SHARED_SECRET;
+    const providedSecret = req.headers['x-zoho-webhook-secret'] || req.headers['x-webhook-secret'];
+    if (configuredSecret) {
+      if (!providedSecret || String(providedSecret) !== String(configuredSecret)) {
+        return res.status(401).json({
+          success: false,
+          error: { code: 'INVALID_WEBHOOK_SECRET', message: 'Missing or invalid webhook shared secret.' }
+        });
+      }
+    } else if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_AUTH !== 'true') {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'WEBHOOK_SECRET_NOT_CONFIGURED', message: 'Webhook secret is not configured.' }
+      });
+    }
+
     const source = String(req.params.source || 'UNKNOWN').toUpperCase();
     const eventId = req.headers['x-zoho-event-id'] || (req.body && req.body.eventId) || `evt-${Date.now()}`;
     logIntegrationCall(repo, {
@@ -258,7 +275,7 @@ function createGovernanceRouter(repo) {
       httpStatus: 200,
       status: 'SUCCESS'
     });
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: { accepted: true, source, eventId },
       meta: { correlationId: req.correlationId }

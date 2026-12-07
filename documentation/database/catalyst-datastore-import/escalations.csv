@@ -1,3 +1,3 @@
 id,deskTicketId,ticketNumber,organizationId,level,triggerSource,reason,status,createdAt
-"esc-1","DSK-904810","TC-1041","org-2","2","SLA_WARNING_85","Critical enterprise SSO outage affecting 40+ Acme tellers reached 85% SLA threshold.","Approved","2026-11-29T09:24:34.541Z"
-"esc-2","DSK-904812","TC-1043","org-2","2","CUSTOMER_REQUEST","Acme FinServe finance team requests urgent bridge call for settlement webhook latency.","Pending","2026-11-29T09:10:34.541Z"
+"esc-1","DSK-904810","TC-1041","org-2","2","SLA_WARNING_85","Critical enterprise SSO outage affecting 40+ Acme tellers reached 85% SLA threshold.","Approved","2026-12-07T12:51:34.679Z"
+"esc-2","DSK-904812","TC-1043","org-2","2","CUSTOMER_REQUEST","Acme FinServe finance team requests urgent bridge call for settlement webhook latency.","Pending","2026-12-07T12:37:34.679Z"

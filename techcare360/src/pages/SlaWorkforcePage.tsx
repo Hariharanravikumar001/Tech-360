@@ -80,8 +80,8 @@ export const SlaWorkforcePage: React.FC<{ initialTab?: 'sla' | 'escalations' | '
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  const isManagerOrAdmin = ['super_admin', 'support_manager'].includes(currentUser?.roleKey || '');
-  const isAdmin = currentUser?.roleKey === 'super_admin';
+  const isManagerOrAdmin = ['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '');
+  const isAdmin = currentUser?.roleKey === 'system_admin';
 
   const handleRunSweep = async () => {
     const res = await apiRequest<{ triggeredEvents: Array<{ ticketNumber: string; threshold: number }> }>('/sla/sweep', {

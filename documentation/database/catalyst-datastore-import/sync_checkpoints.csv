@@ -1,0 +1,4 @@
+id,serviceName,entityType,lastSyncedAt,recordsSynced,cursor,status
+"chk-desk","ZOHO_DESK","tickets","2026-12-07T13:00:34.679Z","6","page-1","OK"
+"chk-crm","ZOHO_CRM","accounts","2026-12-07T12:50:34.679Z","4","page-1","PENDING"
+"chk-books","ZOHO_BOOKS","invoices","2026-12-07T12:35:34.679Z","2","page-1","OK"

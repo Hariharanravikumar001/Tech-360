@@ -1,0 +1,4 @@
+id,userId,channel,eventType,title,isRead,createdAt
+"ntf-1","usr-mgr-1","IN_APP","SLA_WARNING_85","SLA 85% Alert: TC-1041","false","2026-12-07T12:51:34.679Z"
+"ntf-2","usr-mgr-1","IN_APP","ESCALATION_REQUESTED","Customer Escalation Pending: TC-1043","false","2026-12-07T12:37:34.679Z"
+"ntf-3","usr-admin-1","IN_APP","INTEGRATION_RETRY_QUEUED","Zoho CRM Sync Queued for Retry","false","2026-12-07T12:50:34.679Z"

@@ -89,7 +89,7 @@ export const IncidentsProblemsPage: React.FC<{ initialTab?: 'incidents' | 'probl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  const canEdit = ['super_admin', 'support_manager', 'technical_engineer'].includes(currentUser?.roleKey || '');
+  const canEdit = ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
 
   const handleCreateIncident = async (e: React.FormEvent) => {
     e.preventDefault();

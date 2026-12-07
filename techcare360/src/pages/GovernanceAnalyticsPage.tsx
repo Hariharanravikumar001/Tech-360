@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Download, RefreshCw, Activity, Bell, ShieldCheck, Database } from 'lucide-react';
+import { BarChart3, Download, RefreshCw, Activity, Bell, ShieldCheck, Database, AlertCircle } from 'lucide-react';
 import {
-  AnalyticsPerformance, AuditLogItem, IntegrationLog, IntegrationServiceHealth, NotificationItem
+  AnalyticsPerformance, AuditLogItem, CustomerReportJob, IntegrationLog,
+  IntegrationServiceHealth, NotificationItem, SyncCheckpoint, WorkflowExecutionLog
 } from '../types/techcare';
 import { apiRequest, getAuthToken } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { KpiCard, LoadingSkeleton, StatusBadge } from '../components/common/Badges';
+import { IntegrationStatusBadge } from '../components/common/MotionPrimitives';
 
 interface CatalystDbStatus {
   projectId: string;
@@ -36,30 +38,49 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
   const [analytics, setAnalytics] = useState<AnalyticsPerformance | null>(null);
   const [services, setServices] = useState<IntegrationServiceHealth[]>([]);
   const [intLogs, setIntLogs] = useState<IntegrationLog[]>([]);
+  const [checkpoints, setCheckpoints] = useState<SyncCheckpoint[]>([]);
+  const [wfExecs, setWfExecs] = useState<WorkflowExecutionLog[]>([]);
+  const [reportJobs, setReportJobs] = useState<CustomerReportJob[]>([]);
   const [catalystDb, setCatalystDb] = useState<CatalystDbStatus | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadSection = async () => {
     setLoading(true);
+    setError(null);
     try {
       if (section === 'reports') {
-        setAnalytics(await apiRequest<AnalyticsPerformance>('/analytics/performance'));
+        const [anRes, jobsRes] = await Promise.all([
+          apiRequest<AnalyticsPerformance>('/analytics/performance'),
+          apiRequest<CustomerReportJob[]>('/reports/jobs').catch(() => [])
+        ]);
+        setAnalytics(anRes);
+        setReportJobs(jobsRes);
       } else if (section === 'integrations') {
         const [res, dbRes] = await Promise.all([
-          apiRequest<{ services: IntegrationServiceHealth[]; logs: IntegrationLog[] }>('/integrations/health'),
+          apiRequest<{
+            services: IntegrationServiceHealth[];
+            logs: IntegrationLog[];
+            syncCheckpoints?: SyncCheckpoint[];
+            workflowExecutionLogs?: WorkflowExecutionLog[];
+          }>('/integrations/health'),
           apiRequest<CatalystDbStatus>('/integrations/catalyst-db')
         ]);
         setServices(res.services);
         setIntLogs(res.logs);
+        setCheckpoints(res.syncCheckpoints || []);
+        setWfExecs(res.workflowExecutionLogs || []);
         setCatalystDb(dbRes);
       } else if (section === 'notifications') {
         setNotifications(await apiRequest<NotificationItem[]>('/notifications'));
       } else if (section === 'audit-logs') {
         setAuditLogs(await apiRequest<AuditLogItem[]>('/audit/logs'));
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load governance & analytics data.');
     } finally {
       setLoading(false);
     }
@@ -71,53 +92,92 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
   }, [section, currentUser?.id]);
 
   const handleRetryLog = async (id: string) => {
-    await apiRequest(`/integrations/logs/${id}/retry`, { method: 'POST', body: JSON.stringify({}) });
-    await loadSection();
+    setError(null);
+    try {
+      await apiRequest(`/integrations/logs/${id}/retry`, { method: 'POST', body: JSON.stringify({}) });
+      await loadSection();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to retry integration log.');
+    }
   };
 
   const handleCatalystSync = async () => {
-    const res = await apiRequest<{ message: string }>('/integrations/catalyst-db/sync', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    setSyncMessage(res.message);
-    await loadSection();
+    setError(null);
+    try {
+      const res = await apiRequest<{ message: string }>('/integrations/catalyst-db/sync', {
+        method: 'POST',
+        body: JSON.stringify({})
+      });
+      setSyncMessage(res.message);
+      await loadSection();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Catalyst DB sync failed.');
+    }
   };
 
   const handleMarkRead = async (id: string) => {
-    await apiRequest(`/notifications/${id}/read`, { method: 'PATCH', body: JSON.stringify({}) });
-    await loadSection();
+    setError(null);
+    try {
+      await apiRequest(`/notifications/${id}/read`, { method: 'PATCH', body: JSON.stringify({}) });
+      await loadSection();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to mark notification as read.');
+    }
   };
 
   const handleMarkAllRead = async () => {
-    await apiRequest('/notifications/mark-all-read', { method: 'POST', body: JSON.stringify({}) });
-    await loadSection();
+    setError(null);
+    try {
+      await apiRequest('/notifications/mark-all-read', { method: 'POST', body: JSON.stringify({}) });
+      await loadSection();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to mark all notifications as read.');
+    }
   };
 
   const handleDownloadCsv = async () => {
-    const base = window.location.hostname.includes('catalystserverless')
-      ? '/server/techcare_api/api/v1'
-      : '/api/v1';
-    const token = getAuthToken();
-    const res = await fetch(`${base}/analytics/export`, {
-      headers: token ? { 'X-TechCare-Token': token } : {}
-    });
-    const csv = await res.text();
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'techcare360-tickets-report.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    setError(null);
+    try {
+      const base = window.location.hostname.includes('catalystserverless')
+        ? '/server/techcare_api/api/v1'
+        : '/api/v1';
+      const token = getAuthToken();
+      const res = await fetch(`${base}/analytics/export`, {
+        headers: token ? { 'X-TechCare-Token': token } : {}
+      });
+      if (!res.ok) {
+        throw new Error(`Export failed with HTTP ${res.status}`);
+      }
+      const csv = await res.text();
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'techcare360-tickets-report.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to export CSV report.');
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} />;
+
+  const errorBanner = error ? (
+    <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+      <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+    </div>
+  ) : null;
+
+  if (section === 'reports' && !analytics && errorBanner) {
+    return <div className="space-y-4">{errorBanner}</div>;
+  }
 
   if (section === 'reports' && analytics) {
     const { kpis, byCategory, byPriority } = analytics;
     return (
       <div className="space-y-6">
+        {errorBanner}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -125,14 +185,30 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
             </h1>
             <p className="text-xs text-slate-500">Executive metrics: FRT, MTTR, FCR, SLA compliance, CSAT &amp; reopen rate</p>
           </div>
-          {['super_admin', 'support_manager', 'management'].includes(currentUser?.roleKey || '') && (
-            <button
-              onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-blue-600"
-            >
-              <Download className="w-4 h-4" /> Export CSV Report
-            </button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {['system_admin', 'support_team_lead', 'customer_success_exec', 'finance_exec'].includes(currentUser?.roleKey || '') && (
+              <button
+                onClick={async () => {
+                  await apiRequest('/reports/jobs', {
+                    method: 'POST',
+                    body: JSON.stringify({ organizationId: 'org-2', reportType: 'Monthly SLA & Health', periodLabel: 'Dec 2026' })
+                  });
+                  await loadSection();
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              >
+                + Generate Customer Report
+              </button>
+            )}
+            {['system_admin', 'support_team_lead', 'customer_success_exec', 'finance_exec', 'read_only_manager'].includes(currentUser?.roleKey || '') && (
+              <button
+                onClick={handleDownloadCsv}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-slate-800"
+              >
+                <Download className="w-4 h-4" /> Export CSV Report
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -179,6 +255,18 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
             ))}
           </div>
         </div>
+
+        {reportJobs.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-2.5 text-xs">
+            <h2 className="text-sm font-bold">Generated Customer Service Report Jobs</h2>
+            {reportJobs.map((rj) => (
+              <div key={rj.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                <span><strong>{rj.organizationName}</strong> · {rj.reportType} ({rj.periodLabel})</span>
+                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">{rj.status}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -186,6 +274,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
   if (section === 'integrations') {
     return (
       <div className="space-y-6">
+        {errorBanner}
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Activity className="w-5 h-5 text-blue-600" /> Zoho Ecosystem &amp; Catalyst Data Store Monitoring
@@ -216,7 +305,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
                   </p>
                 </div>
               </div>
-              {currentUser?.roleKey === 'super_admin' && (
+              {currentUser?.roleKey === 'system_admin' && (
                 <button
                   onClick={handleCatalystSync}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
@@ -237,17 +326,51 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {services.map((svc) => (
-            <div key={svc.serviceName} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-bold">{svc.serviceName}</p>
-                <p className="text-[11px] text-slate-500">{svc.mode} · {svc.pendingRetries} pending retries</p>
+            <div key={svc.serviceName} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold">{svc.productLabel || svc.serviceName}</p>
+                  <p className="text-[11px] font-mono text-slate-400">{svc.serviceName}</p>
+                </div>
+                <IntegrationStatusBadge status={svc.connectionStatus} />
               </div>
-              <StatusBadge status={svc.status} />
+              {svc.purpose && <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{svc.purpose}</p>}
+              {svc.configurationHint && svc.connectionStatus !== 'LIVE' && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">
+                  Config: {svc.configurationHint}
+                </p>
+              )}
+              <p className="text-[11px] text-slate-500">
+                Status: <strong>{svc.status}</strong> · {svc.pendingRetries} pending retries · {svc.failedCount} failed
+              </p>
             </div>
           ))}
         </div>
+
+        {(checkpoints.length > 0 || wfExecs.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
+              <h2 className="text-sm font-bold">Scheduled Sync Checkpoints</h2>
+              {checkpoints.map((cp) => (
+                <div key={cp.id} className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                  <span><strong>{cp.serviceName}</strong> ({cp.entityType}) · {cp.recordsSynced} synced</span>
+                  <StatusBadge status={cp.status === 'OK' ? 'Approved' : cp.status} />
+                </div>
+              ))}
+            </div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
+              <h2 className="text-sm font-bold">Workflow Execution Logs</h2>
+              {wfExecs.map((w) => (
+                <div key={w.id} className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                  <span><strong>{w.ruleName}</strong> · {w.entityRef}</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">{w.outcome}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -271,7 +394,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
                   <td className="py-2.5 px-4"><StatusBadge status={log.status} /></td>
                   <td className="py-2.5 px-4">
                     {(log.status === 'PENDING_RETRY' || log.status === 'FAILED') &&
-                      currentUser?.roleKey === 'super_admin' && (
+                      currentUser?.roleKey === 'system_admin' && (
                         <button
                           onClick={() => handleRetryLog(log.id)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 text-white font-semibold"
@@ -293,6 +416,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
     const unreadCount = notifications.filter((n) => !n.isRead).length;
     return (
       <div className="space-y-4">
+        {errorBanner}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Bell className="w-5 h-5 text-blue-600" /> Notification Center
@@ -342,6 +466,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
 
   return (
     <div className="space-y-4">
+      {errorBanner}
       <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
         <ShieldCheck className="w-5 h-5 text-blue-600" /> Security &amp; Audit Logs
       </h1>

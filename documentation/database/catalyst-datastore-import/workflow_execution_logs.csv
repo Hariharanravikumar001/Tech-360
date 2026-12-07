@@ -1,0 +1,2 @@
+id,ruleId,ruleName,triggerEvent,entityRef,outcome,executedAt
+"wfx-1","wf-1","Auto-Escalate Critical SLA at 85%","SLA_THRESHOLD_85","TC-1041","Executed","2026-12-07T12:51:34.679Z"

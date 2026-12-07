@@ -19,9 +19,13 @@ import { SettingsUsersPage } from './pages/SettingsUsersPage';
 import { ServiceCataloguePage } from './pages/ServiceCataloguePage';
 import { MonitoringAlertsPage } from './pages/MonitoringAlertsPage';
 import { EnterpriseOpsPage } from './pages/EnterpriseOpsPage';
+import {
+  DiagnosticsWorkbenchPage, BillingFinancePage, CustomerSuccessPage, OmnichannelChatPage
+} from './pages/SuiteOperationsPages';
 import { CreateTicketModal } from './components/tickets/CreateTicketModal';
 import { TicketDetailDrawer } from './components/tickets/TicketDetailDrawer';
 import { LoadingSkeleton } from './components/common/Badges';
+import { ToastProvider } from './components/common/MotionPrimitives';
 
 const PUBLIC_MARKETING_ROUTES = new Set([
   '/platform',
@@ -67,19 +71,23 @@ const ROUTE_TITLES: Record<string, string> = {
 const SECTION_TITLES: Record<NavSection, string> = {
   dashboard: 'Dashboard',
   tickets: 'Support Tickets',
+  omnichannel: 'Live Chat & Omnichannel',
   customers: 'Customers & CRM 360',
+  'customer-success': 'Customer Success',
   incidents: 'Incidents & War Room',
   problems: 'Problems, RCA & KEDB',
+  diagnostics: 'Diagnostics Workbench',
   sla: 'SLA Management',
   escalations: 'Escalations',
   technicians: 'Technician Workforce',
   knowledge: 'Knowledge Base',
   'remote-support': 'Remote Support (Zoho Assist)',
+  billing: 'Service Billing & Invoices',
   'service-catalogue': 'IT Service Catalogue',
   assets: 'CMDB & Assets',
   monitoring: 'Infrastructure & Alert Correlation',
   changes: 'Change & Release Management',
-  'enterprise-ops': 'AI Copilot & Enterprise Ops',
+  'enterprise-ops': 'Intelligent Ops & Automation',
   reports: 'Reports & Analytics',
   integrations: 'Integrations & Catalyst DB Health',
   notifications: 'Notifications',
@@ -90,7 +98,11 @@ const SECTION_TITLES: Record<NavSection, string> = {
 
 const IS_CATALYST_APP_PREFIX = window.location.pathname.startsWith('/app');
 
-function normalizePath(p: string): string {
+function normalizePath(p: string, hash = ''): string {
+  if (hash && hash.startsWith('#/')) {
+    const cleanHash = hash.slice(1).toLowerCase().replace(/\/+$/, '');
+    return cleanHash || '/';
+  }
   let clean = (p || '/').toLowerCase();
   if (clean.startsWith('/app/index.html')) clean = clean.slice('/app/index.html'.length);
   else if (clean.startsWith('/app')) clean = clean.slice('/app'.length);
@@ -100,7 +112,9 @@ function normalizePath(p: string): string {
 
 const TechCareWorkspace: React.FC = () => {
   const { currentUser, loading } = useAuth();
-  const [publicPath, setPublicPath] = useState<string>(() => normalizePath(window.location.pathname));
+  const [publicPath, setPublicPath] = useState<string>(() =>
+    normalizePath(window.location.pathname, window.location.hash)
+  );
   const [loginEmailPrefill, setLoginEmailPrefill] = useState('');
   const [loginBanner, setLoginBanner] = useState<string | null>(null);
   const [registerPrefill, setRegisterPrefill] = useState<RegisterPrefill | null>(null);
@@ -113,17 +127,25 @@ const TechCareWorkspace: React.FC = () => {
   const navigatePublic = (targetPath: string) => {
     const next = normalizePath(targetPath);
     setPublicPath(next);
-    const urlPath = IS_CATALYST_APP_PREFIX ? (next === '/' ? '/app/index.html' : `/app${next}`) : next;
-    if (window.location.pathname !== urlPath) {
+    const urlPath = IS_CATALYST_APP_PREFIX
+      ? next === '/'
+        ? '/app/index.html'
+        : `/app/index.html#${next}`
+      : next;
+    if (`${window.location.pathname}${window.location.hash}` !== urlPath) {
       window.history.pushState({}, '', urlPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
-    const onPop = () => setPublicPath(normalizePath(window.location.pathname));
+    const onPop = () => setPublicPath(normalizePath(window.location.pathname, window.location.hash));
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onPop);
+    };
   }, []);
 
   useEffect(() => {
@@ -139,7 +161,7 @@ const TechCareWorkspace: React.FC = () => {
   useEffect(() => {
     if (currentUser?.id) {
       setSection('dashboard');
-      if (['/login', '/register'].includes(normalizePath(window.location.pathname))) {
+      if (['/login', '/register'].includes(normalizePath(window.location.pathname, window.location.hash))) {
         window.history.replaceState({}, '', IS_CATALYST_APP_PREFIX ? '/app/index.html' : '/dashboard');
       }
     }
@@ -225,23 +247,27 @@ const TechCareWorkspace: React.FC = () => {
           refreshSignal={refreshSignal}
         />
       )}
+      {section === 'omnichannel' && <OmnichannelChatPage onTicketCreated={triggerRefresh} />}
       {section === 'customers' && <CustomersPage onOpenTicket={setSelectedTicketId} />}
+      {section === 'customer-success' && <CustomerSuccessPage />}
       {(section === 'incidents' || section === 'problems') && (
         <IncidentsProblemsPage initialTab={section} />
       )}
+      {section === 'diagnostics' && <DiagnosticsWorkbenchPage />}
       {(section === 'sla' || section === 'escalations' || section === 'technicians') && (
         <SlaWorkforcePage initialTab={section} />
       )}
       {(section === 'knowledge' || section === 'remote-support' || section === 'assets' || section === 'changes') && (
         <KnowledgeRemoteAssetsPage section={section} />
       )}
+      {section === 'billing' && <BillingFinancePage />}
       {section === 'service-catalogue' && <ServiceCataloguePage />}
       {section === 'monitoring' && <MonitoringAlertsPage />}
       {section === 'enterprise-ops' && <EnterpriseOpsPage />}
       {(section === 'reports' || section === 'integrations' || section === 'notifications' || section === 'audit-logs') && (
         <GovernanceAnalyticsPage section={section} />
       )}
-      {section === 'settings' && currentUser.roleKey === 'super_admin' && <SettingsUsersPage />}
+      {section === 'settings' && currentUser.roleKey === 'system_admin' && <SettingsUsersPage />}
       {section === 'profile' && <ProfilePage />}
 
       <CreateTicketModal
@@ -261,9 +287,11 @@ const TechCareWorkspace: React.FC = () => {
 export function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <TechCareWorkspace />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <TechCareWorkspace />
+        </AuthProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

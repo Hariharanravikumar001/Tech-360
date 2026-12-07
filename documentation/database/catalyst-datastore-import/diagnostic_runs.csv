@@ -1,0 +1,2 @@
+id,ticketId,ticketNumber,category,title,targetEndpointOrHost,findingsSummary,runByUserId,createdAt
+"diag-1","tkt-1041","TC-1041","OAUTH_PERMISSIONS","SAML Assertion Clock Skew & OAuth Scope Check","sso-edge-01.techcare360.in","Clock skew (+342s) exceeded 300s SAML NotBefore assertion window.","usr-tech-3","2026-12-07T12:30:34.679Z"

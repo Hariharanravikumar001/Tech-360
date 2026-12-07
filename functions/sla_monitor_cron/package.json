@@ -4,6 +4,9 @@
 	"main": "index.js",
 	"author": "hariharanravikumar2022@gmail.com",
 	"dependencies": {
-		"@zcatalyst/auth": "latest"
+		"@zcatalyst/auth": "latest",
+		"@zcatalyst/cache": "latest",
+		"@zcatalyst/datastore": "^1.0.0",
+		"@zcatalyst/zcql": "^0.0.2"
 	}
 }

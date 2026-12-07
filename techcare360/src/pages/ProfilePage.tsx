@@ -19,7 +19,7 @@ export const ProfilePage: React.FC = () => {
   if (!currentUser) return null;
 
   const isEngineerOrAgent =
-    currentUser.roleKey === 'technical_engineer' || currentUser.roleKey === 'support_agent';
+    currentUser.roleKey === 'support_engineer_l2' || currentUser.roleKey === 'support_agent_l1';
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +115,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {currentUser.roleKey !== 'customer' && currentUser.roleKey !== 'management' && (
+        {!['customer', 'read_only_manager', 'finance_exec'].includes(currentUser.roleKey) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold mb-1">Department</label>

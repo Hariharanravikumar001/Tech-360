@@ -1,0 +1,3 @@
+id,channel,externalRef,organizationId,contactEmail,status,linkedTicketNumber,createdAt
+"chn-1","ZOHO_SALESIQ","SIQ-CHAT-9012","org-2","arjun.patel@acmefinserve.com","Converted to Ticket","TC-1041","2026-12-07T11:30:34.679Z"
+"chn-2","ZOHO_FORMS","FRM-REQ-4421","org-4","vikram.das@kineticretail.in","Received","null","2026-12-07T12:47:34.679Z"

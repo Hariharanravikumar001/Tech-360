@@ -75,8 +75,8 @@ export const KnowledgeRemoteAssetsPage: React.FC<{ section: 'knowledge' | 'remot
   const [chgWindow, setChgWindow] = useState('Sunday 02:00 UTC');
   const [chgRollback, setChgRollback] = useState('');
 
-  const isStaff = ['super_admin', 'support_manager', 'support_agent', 'technical_engineer'].includes(currentUser?.roleKey || '');
-  const canEngineer = ['super_admin', 'support_manager', 'technical_engineer'].includes(currentUser?.roleKey || '');
+  const isStaff = ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
+  const canEngineer = ['system_admin', 'support_team_lead', 'support_engineer_l2'].includes(currentUser?.roleKey || '');
 
   const loadSection = async () => {
     setLoading(true);
@@ -251,7 +251,7 @@ export const KnowledgeRemoteAssetsPage: React.FC<{ section: 'knowledge' | 'remot
               <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line">{art.contentMarkdown}</p>
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
-                  {['super_admin', 'support_manager'].includes(currentUser?.roleKey || '') && art.approvalStatus !== 'Published' && (
+                  {['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '') && art.approvalStatus !== 'Published' && (
                     <button onClick={() => handlePublishKb(art.id)} className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold">
                       Approve &amp; Publish
                     </button>
@@ -475,7 +475,7 @@ export const KnowledgeRemoteAssetsPage: React.FC<{ section: 'knowledge' | 'remot
               <p className="text-sm font-bold">{c.title}</p>
               <p className="text-xs text-slate-500">Window: {c.scheduledWindow} · Rollback: {c.rollbackPlan}</p>
             </div>
-            {['super_admin', 'support_manager'].includes(currentUser?.roleKey || '') && c.approvalStatus === 'Pending' && (
+            {['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '') && c.approvalStatus === 'Pending' && (
               <div className="flex gap-2">
                 <button onClick={() => handleApproveChange(c.id, 'Approved')} className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white">
                   Approve Change

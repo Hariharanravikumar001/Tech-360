@@ -4,6 +4,7 @@ const zlib = require('zlib');
 const { Datastore } = require('@zcatalyst/datastore');
 const { UserManagement } = require('@zcatalyst/auth');
 const { Cache } = require('@zcatalyst/cache');
+const { ZCQL } = require('@zcatalyst/zcql');
 
 const CACHE_MANIFEST_KEY = 'tc360_state_manifest';
 const CACHE_CHUNK_PREFIX = 'tc360_state_c';
@@ -119,6 +120,56 @@ const DATASTORE_SCHEMAS = {
     stateKey: 'integrationLogs',
     uniqueField: 'id',
     columns: ['id', 'serviceName', 'operation', 'correlationId', 'httpStatus', 'status', 'retryCount', 'createdAt']
+  },
+  diagnostic_runs: {
+    stateKey: 'diagnosticRuns',
+    uniqueField: 'id',
+    columns: ['id', 'ticketId', 'ticketNumber', 'category', 'title', 'targetEndpointOrHost', 'findingsSummary', 'runByUserId', 'createdAt']
+  },
+  support_playbooks: {
+    stateKey: 'supportPlaybooks',
+    uniqueField: 'code',
+    columns: ['code', 'category', 'title', 'escalationCriteria']
+  },
+  service_invoices: {
+    stateKey: 'serviceInvoices',
+    uniqueField: 'invoiceNumber',
+    columns: ['invoiceNumber', 'booksInvoiceId', 'organizationId', 'ticketId', 'amount', 'currency', 'status', 'isCustomerVisible', 'dueDate', 'createdAt']
+  },
+  support_channel_events: {
+    stateKey: 'channelEvents',
+    uniqueField: 'id',
+    columns: ['id', 'channel', 'externalRef', 'organizationId', 'contactEmail', 'status', 'linkedTicketNumber', 'createdAt']
+  },
+  sync_checkpoints: {
+    stateKey: 'syncCheckpoints',
+    uniqueField: 'id',
+    columns: ['id', 'serviceName', 'entityType', 'lastSyncedAt', 'recordsSynced', 'cursor', 'status']
+  },
+  workflow_execution_logs: {
+    stateKey: 'workflowExecutionLogs',
+    uniqueField: 'id',
+    columns: ['id', 'ruleId', 'ruleName', 'triggerEvent', 'entityRef', 'outcome', 'executedAt']
+  },
+  customer_report_jobs: {
+    stateKey: 'customerReportJobs',
+    uniqueField: 'id',
+    columns: ['id', 'organizationId', 'reportType', 'periodLabel', 'status', 'generatedBy', 'createdAt']
+  },
+  csat_submissions: {
+    stateKey: 'feedback',
+    uniqueField: 'id',
+    columns: ['id', 'ticketId', 'ticketNumber', 'organizationId', 'rating', 'comments', 'followupCreated', 'createdAt']
+  },
+  notification_jobs: {
+    stateKey: 'notifications',
+    uniqueField: 'id',
+    columns: ['id', 'userId', 'channel', 'eventType', 'title', 'isRead', 'createdAt']
+  },
+  remote_session_metadata: {
+    stateKey: 'remoteSessions',
+    uniqueField: 'assistSessionId',
+    columns: ['assistSessionId', 'deskTicketId', 'ticketNumber', 'status', 'customerConsented', 'consentedAt', 'createdAt']
   }
 };
 
@@ -340,8 +391,29 @@ class CatalystStoreBridge {
     try {
       const ds = new Datastore(catalystApp);
       const table = ds.table(lowerTable);
+      const schema = DATASTORE_SCHEMAS[lowerTable];
       const cacheKey = uniqueKey ? `${lowerTable}:${uniqueKey}` : null;
-      const existingRowId = rowPayload.ROWID || (cacheKey ? this.rowIdMap.get(cacheKey) : null);
+      let existingRowId = rowPayload.ROWID || (cacheKey ? this.rowIdMap.get(cacheKey) : null);
+
+      if (!existingRowId && uniqueKey && schema && schema.uniqueField) {
+        try {
+          const zcql = new ZCQL(catalystApp);
+          const safeVal = String(uniqueKey).replace(/'/g, "''");
+          const rows = await zcql.executeZCQLQuery(
+            `SELECT ROWID FROM ${lowerTable} WHERE ${schema.uniqueField} = '${safeVal}' LIMIT 1`
+          );
+          if (Array.isArray(rows) && rows.length > 0) {
+            const match = rows[0][lowerTable] || rows[0];
+            if (match && match.ROWID) {
+              existingRowId = match.ROWID;
+              if (cacheKey) this.rowIdMap.set(cacheKey, existingRowId);
+            }
+          }
+        } catch (_zcqlErr) {
+          // ZCQL lookup is best-effort; fallback to insert if table/index query is unavailable
+        }
+      }
+
       const cleanPayload = projectRowForTable(lowerTable, rowPayload);
 
       if (existingRowId) {

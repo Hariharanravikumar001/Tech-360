@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Mail, Lock, AlertCircle, CheckCircle2, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { ApiClientError } from '../services/apiClient';
+import { apiRequest, ApiClientError } from '../services/apiClient';
 import { RegisterPrefill, RoleKey } from '../types/techcare';
 import { BrandLogo } from '../components/common/BrandLogo';
 
@@ -29,6 +29,76 @@ export const LoginPage: React.FC<Props> = ({
   const [googleEmail, setGoogleEmail] = useState('');
   const [googleName, setGoogleName] = useState('');
   const [googleRoleHint, setGoogleRoleHint] = useState<string>('');
+  const [demoAuthEnabled, setDemoAuthEnabled] = useState(false);
+  const [googleConfigured, setGoogleConfigured] = useState(false);
+
+  // Recovery & Email Verification Panels
+  const [recoveryMode, setRecoveryMode] = useState<'none' | 'forgot' | 'verify'>('none');
+  const [recEmail, setRecEmail] = useState(initialEmail);
+  const [recToken, setRecToken] = useState('');
+  const [recPassword, setRecPassword] = useState('');
+  const [recNotice, setRecNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiRequest<{ demoAuthEnabled?: boolean; googleConfigured?: boolean }>('/auth/meta')
+      .then((meta) => {
+        setDemoAuthEnabled(Boolean(meta.demoAuthEnabled));
+        setGoogleConfigured(Boolean(meta.googleConfigured));
+      })
+      .catch(() => {
+        setDemoAuthEnabled(false);
+      });
+  }, []);
+
+  const handleRequestRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setRecNotice(null);
+    const res = await apiRequest<{ message: string; sandboxRecoveryToken?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: recEmail })
+    });
+    if (res.sandboxRecoveryToken) setRecToken(res.sandboxRecoveryToken);
+    setRecNotice(res.sandboxRecoveryToken ? `${res.message} Sandbox token prefilled below.` : res.message);
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    await apiRequest('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token: recToken, newPassword: recPassword })
+    });
+    setRecoveryMode('none');
+    setRecNotice(null);
+    setEmail(recEmail);
+    setPassword('');
+    setError(null);
+    alert('Password updated! Please sign in with your new password.');
+  };
+
+  const handleRequestVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setRecNotice(null);
+    const res = await apiRequest<{ message: string; sandboxVerificationToken?: string }>('/auth/send-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email: recEmail })
+    });
+    if (res.sandboxVerificationToken) setRecToken(res.sandboxVerificationToken);
+    setRecNotice(res.sandboxVerificationToken ? `${res.message} Token prefilled below.` : res.message);
+  };
+
+  const handleVerifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    await apiRequest('/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token: recToken })
+    });
+    setRecoveryMode('none');
+    setRecNotice(null);
+  };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,12 +151,14 @@ export const LoginPage: React.FC<Props> = ({
   };
 
   const seededAccounts = [
-    { label: 'Super Admin', email: 'hari.admin@techcare360.in' },
-    { label: 'Support Manager', email: 'meera.manager@techcare360.in' },
-    { label: 'Support Agent', email: 'karthik.agent@techcare360.in' },
-    { label: 'Technical Engineer', email: 'ananya.eng@techcare360.in' },
+    { label: 'System Admin', email: 'hari.admin@techcare360.in' },
+    { label: 'Support Team Lead', email: 'meera.manager@techcare360.in' },
+    { label: 'Support Agent L1', email: 'karthik.agent@techcare360.in' },
+    { label: 'Support Engineer L2', email: 'ananya.eng@techcare360.in' },
+    { label: 'Customer Success Exec', email: 'kavya.cs@techcare360.in' },
+    { label: 'Finance Exec', email: 'rohit.finance@techcare360.in' },
     { label: 'Customer (Acme)', email: 'arjun.patel@acmefinserve.com' },
-    { label: 'Management (VP)', email: 'sanjay.vp@techcare360.in' }
+    { label: 'Read-Only Manager', email: 'sanjay.vp@techcare360.in' }
   ];
 
   return (
@@ -121,22 +193,32 @@ export const LoginPage: React.FC<Props> = ({
           )}
 
           {/* Google Sign-In Button */}
-          <button
-            type="button"
-            onClick={() => setGoogleOpen(true)}
-            className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100 transition"
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.4 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.5 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" />
-            </svg>
-            Sign in with Google
-          </button>
+          {(demoAuthEnabled || googleConfigured) && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!demoAuthEnabled && !googleConfigured) {
+                    setError('Google OAuth is not configured on this environment.');
+                    return;
+                  }
+                  setGoogleOpen(true);
+                }}
+                className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100 transition"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.4 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.5 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" />
+                </svg>
+                Sign in with Google
+              </button>
 
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
-            <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-slate-400">or email</span>
-            <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
-          </div>
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                <span className="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-slate-400">or email</span>
+                <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              </div>
+            </>
+          )}
 
           <form onSubmit={handlePasswordLogin} className="space-y-3.5">
             <div>
@@ -178,6 +260,95 @@ export const LoginPage: React.FC<Props> = ({
             </button>
           </form>
 
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={() => {
+                setRecEmail(email);
+                setRecNotice(null);
+                setRecoveryMode(recoveryMode === 'forgot' ? 'none' : 'forgot');
+              }}
+              className="text-blue-600 hover:underline font-medium"
+            >
+              Forgot password?
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRecEmail(email);
+                setRecNotice(null);
+                setRecoveryMode(recoveryMode === 'verify' ? 'none' : 'verify');
+              }}
+              className="text-blue-600 hover:underline font-medium"
+            >
+              Verify email
+            </button>
+          </div>
+
+          {recoveryMode === 'forgot' && (
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+              <p className="font-bold text-slate-800 dark:text-white">Account Recovery &amp; Password Reset</p>
+              {recNotice && <p className="text-emerald-700 dark:text-emerald-300">{recNotice}</p>}
+              <form onSubmit={handleRequestRecovery} className="flex gap-2">
+                <input
+                  required
+                  type="email"
+                  value={recEmail}
+                  onChange={(e) => setRecEmail(e.target.value)}
+                  placeholder="Registered email"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <button type="submit" className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold">Send</button>
+              </form>
+              <form onSubmit={handleResetPassword} className="space-y-2">
+                <input
+                  required
+                  value={recToken}
+                  onChange={(e) => setRecToken(e.target.value)}
+                  placeholder="Recovery token"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <input
+                  required
+                  type="password"
+                  value={recPassword}
+                  onChange={(e) => setRecPassword(e.target.value)}
+                  placeholder="New password (min 8 chars)"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <button type="submit" className="w-full py-1.5 rounded-lg bg-blue-600 text-white font-semibold">Reset Password</button>
+              </form>
+            </div>
+          )}
+
+          {recoveryMode === 'verify' && (
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+              <p className="font-bold text-slate-800 dark:text-white">Email Verification</p>
+              {recNotice && <p className="text-emerald-700 dark:text-emerald-300">{recNotice}</p>}
+              <form onSubmit={handleRequestVerify} className="flex gap-2">
+                <input
+                  required
+                  type="email"
+                  value={recEmail}
+                  onChange={(e) => setRecEmail(e.target.value)}
+                  placeholder="Account email"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <button type="submit" className="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold">Request Token</button>
+              </form>
+              <form onSubmit={handleVerifyEmail} className="flex gap-2">
+                <input
+                  required
+                  value={recToken}
+                  onChange={(e) => setRecToken(e.target.value)}
+                  placeholder="Verification token"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                />
+                <button type="submit" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Confirm</button>
+              </form>
+            </div>
+          )}
+
           <div className="text-center text-xs text-slate-500 pt-1">
             New user or registering a new role?{' '}
             <button
@@ -189,28 +360,30 @@ export const LoginPage: React.FC<Props> = ({
             </button>
           </div>
 
-          {/* Seeded Test Credentials Reference */}
-          <details className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
-            <summary className="cursor-pointer font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-              Test Role Accounts (Password: TechCare@2026)
-            </summary>
-            <div className="mt-2 grid grid-cols-1 gap-1.5">
-              {seededAccounts.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword('TechCare@2026');
-                  }}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-left"
-                >
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{acc.label}</span>
-                  <span className="font-mono text-[11px] text-slate-500">{acc.email}</span>
-                </button>
-              ))}
-            </div>
-          </details>
+          {/* Seeded Test Credentials Reference (Sandbox/Demo mode only) */}
+          {demoAuthEnabled && (
+            <details className="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+              <summary className="cursor-pointer font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+                Test Role Accounts (Sandbox Only)
+              </summary>
+              <div className="mt-2 grid grid-cols-1 gap-1.5">
+                {seededAccounts.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(acc.email);
+                      setPassword('TechCare@2026');
+                    }}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-left"
+                  >
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">{acc.label}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{acc.email}</span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
         </div>
       </div>
 
@@ -279,11 +452,13 @@ export const LoginPage: React.FC<Props> = ({
                 >
                   <option value="">Auto-detect Role</option>
                   <option value="customer">Customer</option>
-                  <option value="technical_engineer">Technical Engineer</option>
-                  <option value="support_agent">Support Agent</option>
-                  <option value="support_manager">Support Manager</option>
-                  <option value="management">Management</option>
-                  <option value="super_admin">Super Admin</option>
+                  <option value="support_agent_l1">Support Agent L1</option>
+                  <option value="support_engineer_l2">Support Engineer L2</option>
+                  <option value="support_team_lead">Support Team Lead</option>
+                  <option value="customer_success_exec">Customer Success Exec</option>
+                  <option value="finance_exec">Finance Exec</option>
+                  <option value="system_admin">System Admin</option>
+                  <option value="read_only_manager">Read-Only Manager</option>
                 </select>
               </div>
               <button

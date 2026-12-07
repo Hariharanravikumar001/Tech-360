@@ -35,7 +35,7 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
     if (!ticketId) return;
     setFeedbackMsg(null);
     loadTicket(ticketId).catch(() => {});
-    if (currentUser && ['super_admin', 'support_manager'].includes(currentUser.roleKey)) {
+    if (currentUser && ['system_admin', 'support_team_lead'].includes(currentUser.roleKey)) {
       apiRequest<TechnicianWorkload[]>('/technicians/workload')
         .then(setTechnicians)
         .catch(() => {});
@@ -44,8 +44,8 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
 
   if (!ticketId || !ticket) return null;
 
-  const isStaff = currentUser && !['customer', 'management'].includes(currentUser.roleKey);
-  const canManage = currentUser && ['super_admin', 'support_manager'].includes(currentUser.roleKey);
+  const isStaff = currentUser && !['customer', 'read_only_manager', 'finance_exec'].includes(currentUser.roleKey);
+  const canManage = currentUser && ['system_admin', 'support_team_lead'].includes(currentUser.roleKey);
 
   const handleStatusChange = async (nextStatus: string) => {
     await apiRequest(`/tickets/${ticket.id}`, {
@@ -266,7 +266,7 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
               </div>
             )}
 
-            {currentUser?.roleKey !== 'management' && (
+            {currentUser?.roleKey !== 'read_only_manager' && (
               <form onSubmit={handleComment} className="space-y-2 pt-2">
                 <textarea
                   rows={3}
@@ -296,7 +296,7 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
           </div>
 
           {/* Customer / Agent Escalation & CSAT */}
-          {currentUser?.roleKey !== 'management' && (
+          {currentUser?.roleKey !== 'read_only_manager' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">

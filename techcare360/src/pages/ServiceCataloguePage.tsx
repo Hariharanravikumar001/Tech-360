@@ -50,7 +50,7 @@ export const ServiceCataloguePage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  const canApprove = ['super_admin', 'support_manager'].includes(currentUser?.roleKey || '');
+  const canApprove = ['system_admin', 'support_team_lead'].includes(currentUser?.roleKey || '');
 
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();

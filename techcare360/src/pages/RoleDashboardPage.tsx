@@ -5,11 +5,12 @@ import {
 } from 'lucide-react';
 import {
   AnalyticsPerformance, EscalationRecord, Incident, IntegrationServiceHealth,
-  NavSection, Organization, RemoteSession, TechnicianWorkload, Ticket
+  NavSection, Organization, RemoteSession, ServiceInvoice, TechnicianWorkload, Ticket
 } from '../types/techcare';
 import { apiRequest, apiRequestWithMeta } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { KpiCard, LoadingSkeleton, PriorityPill, SlaCountdownBadge, StatusBadge } from '../components/common/Badges';
+import { AnimatedPage, IntegrationStatusBadge } from '../components/common/MotionPrimitives';
 
 interface Props {
   onNavigate: (section: NavSection) => void;
@@ -29,34 +30,54 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
   const [integrations, setIntegrations] = useState<IntegrationServiceHealth[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [remoteSessions, setRemoteSessions] = useState<RemoteSession[]>([]);
+  const [invoices, setInvoices] = useState<ServiceInvoice[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = async () => {
     if (!currentUser) return;
     setLoading(true);
     try {
-      const tktPromise = apiRequest<Ticket[]>('/tickets').then(setTickets);
-      const escPromise = apiRequest<EscalationRecord[]>('/escalations').then(setEscalations);
-      const remPromise = apiRequest<RemoteSession[]>('/remote-support/sessions').then(setRemoteSessions);
-      const orgPromise = apiRequest<Organization[]>('/organizations').then(setOrgs);
+      const roleKey = currentUser.roleKey;
+      const extra: Promise<unknown>[] = [
+        apiRequest<Organization[]>('/organizations').then(setOrgs).catch(() => {})
+      ];
 
-      const extra: Promise<unknown>[] = [tktPromise, escPromise, remPromise, orgPromise];
+      if (roleKey !== 'finance_exec') {
+        extra.push(apiRequest<Ticket[]>('/tickets').then(setTickets).catch(() => {}));
+        extra.push(apiRequest<EscalationRecord[]>('/escalations').then(setEscalations).catch(() => {}));
+      }
 
-      if (currentUser.roleKey !== 'customer') {
-        extra.push(apiRequest<AnalyticsPerformance>('/analytics/performance').then(setAnalytics));
+      if (['customer', 'support_agent_l1', 'support_engineer_l2', 'support_team_lead', 'system_admin'].includes(roleKey)) {
+        extra.push(apiRequest<RemoteSession[]>('/remote-support/sessions').then(setRemoteSessions).catch(() => {}));
+      }
+
+      if (['finance_exec', 'system_admin', 'customer_success_exec', 'read_only_manager', 'customer'].includes(roleKey)) {
+        extra.push(apiRequest<ServiceInvoice[]>('/billing/invoices').then(setInvoices).catch(() => {}));
+      }
+
+      if (roleKey !== 'customer') {
+        extra.push(apiRequest<AnalyticsPerformance>('/analytics/performance').then(setAnalytics).catch(() => {}));
+      }
+
+      if (['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'].includes(roleKey)) {
         extra.push(
           apiRequestWithMeta<Incident[], { recurringRecommendations?: Array<{ clusterKey: string; suggestion: string }> }>(
             '/incidents'
-          ).then((res) => {
-            setIncidents(res.data);
-            setClusters(res.meta.recurringRecommendations || []);
-          })
-        );
-        extra.push(apiRequest<TechnicianWorkload[]>('/technicians/workload').then(setTechnicians));
-        extra.push(
-          apiRequest<{ services: IntegrationServiceHealth[] }>('/integrations/health').then((res) =>
-            setIntegrations(res.services)
           )
+            .then((res) => {
+              setIncidents(res.data);
+              setClusters(res.meta.recurringRecommendations || []);
+            })
+            .catch(() => {})
+        );
+        extra.push(apiRequest<TechnicianWorkload[]>('/technicians/workload').then(setTechnicians).catch(() => {}));
+      }
+
+      if (['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'].includes(roleKey)) {
+        extra.push(
+          apiRequest<{ services: IntegrationServiceHealth[] }>('/integrations/health')
+            .then((res) => setIntegrations(res.services))
+            .catch(() => {})
         );
       }
 
@@ -162,35 +183,82 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
     );
   }
 
-  // --- Shared Staff / Admin / Manager / Engineer / Management Header ---
+  // --- Finance Executive Dashboard ---
+  if (role === 'finance_exec') {
+    const draftInvoices = invoices.filter((i) => i.status === 'Draft');
+    const approvedOrPaid = invoices.filter((i) => i.status !== 'Draft' && i.status !== 'Voided');
+    const totalValue = approvedOrPaid.reduce((sum, i) => sum + i.amount, 0);
+
+    return (
+      <AnimatedPage className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Finance &amp; Service Billing Console</h1>
+            <p className="text-xs sm:text-sm text-slate-500">Draft Zoho Books invoices, finance approval gates &amp; customer payment status</p>
+          </div>
+          <button onClick={() => onNavigate('billing')} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+            Open Billing Workspace →
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <KpiCard label="Pending Drafts" value={draftInvoices.length} sublabel="Awaiting Finance Approval" icon={<Clock className="w-5 h-5" />} accent="amber" />
+          <KpiCard label="Approved / Issued Invoices" value={approvedOrPaid.length} sublabel="Visible to Customers" icon={<CheckCircle2 className="w-5 h-5" />} accent="emerald" />
+          <KpiCard label="Approved Service Value" value={`INR ${totalValue.toLocaleString()}`} sublabel="Synced to Zoho Books" icon={<Activity className="w-5 h-5" />} accent="blue" />
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-bold">Recent Service Invoices</h2>
+          {invoices.map((inv) => (
+            <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 text-xs">
+              <div>
+                <p className="font-mono font-bold text-blue-600">{inv.invoiceNumber}</p>
+                <p className="font-semibold">{inv.organizationName} — {inv.description}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-bold">{inv.currency} {inv.amount.toLocaleString()}</span>
+                <StatusBadge status={inv.status === 'Paid' || inv.status === 'Finance Approved' ? 'Approved' : inv.status} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </AnimatedPage>
+    );
+  }
+
+  // --- Shared Staff / Admin / Lead / Engineer / CS / Read-Only Manager Header ---
   const roleTitles: Record<string, { title: string; subtitle: string }> = {
-    super_admin: {
-      title: 'Super Admin Control Center',
-      subtitle: 'System configuration, Zoho ecosystem health, RBAC governance & audit telemetry'
+    system_admin: {
+      title: 'System Administrator Control Center',
+      subtitle: 'RBAC governance, Zoho OAuth ecosystem monitoring, Catalyst Data Store & security audit telemetry'
     },
-    support_manager: {
-      title: 'Support Operations & SLA Command',
+    support_team_lead: {
+      title: 'Support Team Lead Operations & SLA Command',
       subtitle: 'Team workload balancing, escalation approvals, SLA breach prevention & CSAT quality'
     },
-    support_agent: {
-      title: 'Support Agent Workspace',
-      subtitle: 'Omnichannel customer communication, triage, KB deflection & SLA tracking'
+    support_agent_l1: {
+      title: 'Support Agent L1 Workspace',
+      subtitle: 'Omnichannel customer communication, initial triage, KB deflection & guided diagnostics'
     },
-    technical_engineer: {
-      title: 'Technical Engineering & Incident Workbench',
-      subtitle: 'Technical incident triage, Major Incident War Room, RCA, KEDB & Zoho Assist sessions'
+    support_engineer_l2: {
+      title: 'Support Engineer L2 & Incident Workbench',
+      subtitle: 'Deep technical diagnostics, Major Incident War Room, 5-Whys RCA, KEDB & Zoho Assist'
     },
-    management: {
-      title: 'Executive Operations & KPI Dashboard (Read-Only)',
-      subtitle: 'Real-time SLA compliance, MTTR, FRT, FCR, CSAT & customer health analytics'
+    customer_success_exec: {
+      title: 'Customer Success Executive Portfolio',
+      subtitle: 'Customer health rules, VIP SLA compliance, rolling CSAT & quarterly service reports'
+    },
+    read_only_manager: {
+      title: 'Read-Only Manager Executive KPIs',
+      subtitle: 'Real-time SLA compliance, MTTR, FRT, FCR, CSAT & governance telemetry (Read-Only)'
     }
   };
 
-  const banner = roleTitles[role] || roleTitles.support_manager;
-  const healthyCount = integrations.filter((i) => i.status === 'Healthy').length;
+  const banner = roleTitles[role] || roleTitles.support_team_lead;
+  const healthyCount = integrations.filter((i) => i.connectionStatus === 'LIVE' || i.connectionStatus === 'TESTED' || i.connectionStatus === 'CONFIGURED').length;
 
   return (
-    <div className="space-y-6">
+    <AnimatedPage className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">{banner.title}</h1>
@@ -203,7 +271,7 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
-          {role !== 'management' && (
+          {role !== 'read_only_manager' && role !== 'customer_success_exec' && (
             <button
               onClick={onCreateTicket}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
@@ -230,15 +298,15 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
           icon={<Clock className="w-5 h-5" />}
           accent={(kpis?.breachedTickets || 0) > 0 ? 'amber' : 'emerald'}
         />
-        {role === 'super_admin' ? (
+        {role === 'system_admin' ? (
           <KpiCard
-            label="Zoho Integrations"
+            label="Zoho Ecosystem Products"
             value={`${healthyCount}/${integrations.length}`}
-            sublabel="Desk, CRM, Assist, Analytics, Mail, Cliq"
+            sublabel="Explicit LIVE / CONFIGURED / MOCKED / TESTED"
             icon={<Activity className="w-5 h-5" />}
             accent={healthyCount === integrations.length ? 'emerald' : 'amber'}
           />
-        ) : role === 'technical_engineer' ? (
+        ) : role === 'support_engineer_l2' ? (
           <KpiCard
             label="Active Incidents"
             value={kpis?.activeIncidents || 0}
@@ -264,14 +332,14 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
         />
       </div>
 
-      {/* Recurring Problem Intelligence Banner (for Engineer, Manager, Admin) */}
+      {/* Recurring Problem Intelligence Banner (for Engineer L2, Team Lead, Admin) */}
       {clusters.length > 0 && (
         <div className="p-4 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-indigo-800 dark:text-indigo-300">
-                Recurring Issue Intelligence Detected
+                Recurring Symptom Cluster Detected
               </p>
               <p className="text-sm text-slate-800 dark:text-slate-200">{clusters[0].suggestion}</p>
             </div>
@@ -291,7 +359,7 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {role === 'support_agent' ? 'Priority Support Inbox' : 'Live SLA & Ticket Queue'}
+              {role === 'support_agent_l1' ? 'Priority L1 Support Inbox' : 'Live SLA & Ticket Queue'}
             </h2>
             <button onClick={() => onNavigate('tickets')} className="text-xs font-semibold text-blue-600 hover:underline">
               View All ({tickets.length}) →
@@ -334,26 +402,26 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
 
         {/* Right Column: Role-Tailored Panel */}
         <div className="space-y-6">
-          {role === 'super_admin' && (
+          {role === 'system_admin' && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Zoho Integration Health</h2>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Zoho Integration Status</h2>
                 <button onClick={() => onNavigate('integrations')} className="text-xs font-semibold text-blue-600 hover:underline">
                   Manage →
                 </button>
               </div>
               <div className="space-y-2.5">
-                {integrations.map((svc) => (
+                {integrations.slice(0, 8).map((svc) => (
                   <div key={svc.serviceName} className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700 dark:text-slate-200">{svc.serviceName}</span>
-                    <StatusBadge status={svc.status} />
+                    <span className="font-medium text-slate-700 dark:text-slate-200">{svc.productLabel || svc.serviceName}</span>
+                    <IntegrationStatusBadge status={svc.connectionStatus} />
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {(role === 'support_manager' || role === 'management' || role === 'support_agent') && (
+          {(role === 'support_team_lead' || role === 'read_only_manager' || role === 'support_agent_l1') && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -390,12 +458,12 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
             </div>
           )}
 
-          {role === 'technical_engineer' && (
+          {role === 'support_engineer_l2' && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">Engineering Workbench</h2>
-                <button onClick={() => onNavigate('incidents')} className="text-xs font-semibold text-blue-600 hover:underline">
-                  War Room →
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">L2 Engineering Workbench</h2>
+                <button onClick={() => onNavigate('diagnostics')} className="text-xs font-semibold text-blue-600 hover:underline">
+                  Diagnostics →
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -411,9 +479,9 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
                   <p className="font-bold text-blue-600">Zoho Assist</p>
                   <p className="text-slate-500">{remoteSessions.length} sessions</p>
                 </button>
-                <button onClick={() => onNavigate('assets')} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <p className="font-bold text-emerald-600">Environments &amp; CIs</p>
-                  <p className="text-slate-500">Service health</p>
+                <button onClick={() => onNavigate('diagnostics')} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
+                  <p className="font-bold text-emerald-600">Playbooks</p>
+                  <p className="text-slate-500">HTTP / DNS / OAuth</p>
                 </button>
               </div>
               <div className="space-y-2.5">
@@ -435,8 +503,11 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">Customer Health Scores</h2>
-              <button onClick={() => onNavigate('customers')} className="text-xs font-semibold text-blue-600 hover:underline">
-                Customer 360 →
+              <button
+                onClick={() => onNavigate(role === 'customer_success_exec' ? 'customer-success' : 'customers')}
+                className="text-xs font-semibold text-blue-600 hover:underline"
+              >
+                {role === 'customer_success_exec' ? 'Health Rules →' : 'Customer 360 →'}
               </button>
             </div>
             <div className="space-y-2.5">
@@ -465,6 +536,6 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
           </div>
         </div>
       </div>
-    </div>
+    </AnimatedPage>
   );
 };

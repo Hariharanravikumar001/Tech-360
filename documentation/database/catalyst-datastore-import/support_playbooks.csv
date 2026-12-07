@@ -1,0 +1,6 @@
+code,category,title,escalationCriteria
+"PB-HTTP-5XX","HTTP","HTTP 401 / 403 / 502 / 503 Gateway Triage","Escalate to L2 + declare Incident if >= 2 organizations hit 5xx within 15 minutes."
+"PB-NET-DNS-VPN","NETWORK_DNS_VPN","DNS, DHCP, TCP/IP & IKEv2 VPN Diagnostics","Escalate to Network L2 Engineer if tunnel rekey drops every <= 15 minutes."
+"PB-WIN-AD","WINDOWS_AD","Windows & Active Directory Authentication Triage","Escalate to Identity L2 Engineer for DC replication or SAML IdP drift."
+"PB-API-REST","API_REQUEST","REST API Payload, Schema & Rate-Limit Diagnostics","Escalate to App/API L2 Engineer if deterministic 422/500 persists after payload fix."
+"PB-OAUTH-SCOPES","OAUTH_PERMISSIONS","OAuth 2.0 Token Expiry, Refresh & Scope Verification","Escalate to System Administrator to re-authorize OAuth grant or adjust scopes."

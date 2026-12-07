@@ -1,10 +1,19 @@
 'use strict';
 
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { zcAuth } = require('@zcatalyst/auth');
 const { TechCareRepository } = require('../techcare_api/src/store/repository');
 const { notifyUser, recordAudit } = require('../techcare_api/src/services/auditService');
 const { ROLES } = require('../techcare_api/src/config/constants');
+
+function resolvePersistPath() {
+  if (process.env.TECHCARE_DATA_FILE) return process.env.TECHCARE_DATA_FILE;
+  const apiDataFile = path.join(__dirname, '..', 'techcare_api', 'data', 'techcare360-db.json');
+  if (fs.existsSync(path.dirname(apiDataFile))) return apiDataFile;
+  return path.join(os.tmpdir(), 'techcare360-db.json');
+}
 
 /**
  * Processes pending integration retry entries with exponential backoff.
@@ -63,10 +72,17 @@ function processRetryQueue(repo, nowDate = new Date()) {
  */
 module.exports = async (jobRequest, context) => {
   try {
-    const persistPath = process.env.TECHCARE_DATA_FILE || path.join(os.tmpdir(), 'techcare360-store.json');
-    const repo = new TechCareRepository({ persistPath });
+    const repo = new TechCareRepository({ persistPath: resolvePersistPath() });
+    try {
+      const catalystApp = await zcAuth.init(context);
+      await repo.attachCatalystApp(catalystApp);
+    } catch (_catalystErr) {
+      // Local/non-Catalyst execution falls back to shared JSON store
+    }
+
     const jobParams = typeof jobRequest.getAllJobParams === 'function' ? jobRequest.getAllJobParams() : {};
     const results = processRetryQueue(repo, new Date());
+    await repo.flushCloudSync();
 
     console.log('[sync_worker] Processed retry items:', results.length, 'params:', jobParams);
     context.closeWithSuccess();

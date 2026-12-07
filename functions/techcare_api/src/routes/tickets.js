@@ -357,6 +357,23 @@ function createTicketsRouter(repo) {
         });
       }
 
+      repo.persist({
+        table: 'sla_tracking',
+        uniqueKey: ticket.ticketNumber,
+        row: {
+          deskTicketId: ticket.deskTicketId,
+          ticketNumber: ticket.ticketNumber,
+          organizationId: ticket.organizationId,
+          subject: ticket.subject,
+          category: ticket.category,
+          priority: ticket.priority,
+          status: ticket.status,
+          responseDueAt: ticket.responseDueAt,
+          resolutionDueAt: ticket.resolutionDueAt,
+          breached: Boolean(ticket.breached)
+        }
+      });
+
       return res.json({
         success: true,
         data: sanitizeTicketForRole(repo, ticket, req.authUser.roleKey),
@@ -574,6 +591,12 @@ function createTicketsRouter(repo) {
   });
 
   router.post('/:ticketId/reopen', requireAuth, (req, res) => {
+    if (req.authUser.roleKey === ROLES.MANAGEMENT) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN_ROLE', message: 'Management role has read-only access.' }
+      });
+    }
     const ticket = repo.findTicketByIdOrNumber(req.params.ticketId);
     if (!ticket) {
       return res.status(404).json({
@@ -595,7 +618,22 @@ function createTicketsRouter(repo) {
       actor: req.authUser.fullName,
       timestamp: nowIso
     });
-    repo.persist();
+    repo.persist({
+      table: 'sla_tracking',
+      uniqueKey: ticket.ticketNumber,
+      row: {
+        deskTicketId: ticket.deskTicketId,
+        ticketNumber: ticket.ticketNumber,
+        organizationId: ticket.organizationId,
+        subject: ticket.subject,
+        category: ticket.category,
+        priority: ticket.priority,
+        status: ticket.status,
+        responseDueAt: ticket.responseDueAt,
+        resolutionDueAt: ticket.resolutionDueAt,
+        breached: Boolean(ticket.breached)
+      }
+    });
 
     return res.json({
       success: true,
@@ -605,6 +643,12 @@ function createTicketsRouter(repo) {
   });
 
   router.post('/:ticketId/csat', requireAuth, (req, res) => {
+    if (req.authUser.roleKey === ROLES.MANAGEMENT) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN_ROLE', message: 'Management role has read-only access.' }
+      });
+    }
     const ticket = repo.findTicketByIdOrNumber(req.params.ticketId);
     if (!ticket) {
       return res.status(404).json({
