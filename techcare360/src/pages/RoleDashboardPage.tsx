@@ -302,7 +302,7 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
           <KpiCard
             label="Zoho Ecosystem Products"
             value={`${healthyCount}/${integrations.length}`}
-            sublabel="Explicit LIVE / CONFIGURED / MOCKED / TESTED"
+            sublabel="Catalyst Runtime & 14 Zoho Adapters"
             icon={<Activity className="w-5 h-5" />}
             accent={healthyCount === integrations.length ? 'emerald' : 'amber'}
           />

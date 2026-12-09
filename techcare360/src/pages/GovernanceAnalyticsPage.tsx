@@ -301,7 +301,7 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
                         : 'Local / Standby'}
                     </span>{' '}
                     · Data Store Tables: {catalystDb.availableTables.length}/
-                    {catalystDb.expectedTables?.length || 19} · Synced Rows: {catalystDb.syncedRowCount}
+                    {catalystDb.expectedTables?.length || 29} · Synced Rows: {catalystDb.syncedRowCount}
                   </p>
                 </div>
               </div>

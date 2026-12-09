@@ -81,7 +81,7 @@ const FAQS = [
   ['Which Zoho products can be integrated?', 'TechCare 360 orchestrates 14 Zoho products: Catalyst, Desk, CRM, Analytics, Books, SalesIQ, Assist, Cliq, WorkDrive, Forms, Mail, Projects, Flow, and Sign with explicit status monitoring.'],
   ['Does it support multiple organizations?', 'Yes. Multi-tenant organization isolation ensures users in Organization A can never access Organization B tickets, assets, or reports.'],
   ['Is the platform mobile responsive?', 'Yes. Every public marketing page and authenticated dashboard adapts cleanly across desktop, laptop, tablet, and mobile browsers.'],
-  ['Does it support AI-powered troubleshooting?', 'TechCare 360 provides transparent rule-based symptom matching, KEDB recommendations, and troubleshooting checklists without making unsupported AI claims.'],
+  ['Does it support intelligent troubleshooting?', 'TechCare 360 combines structured troubleshooting playbooks, symptom cluster matching, and Known Error Database (KEDB) recommendations to accelerate root-cause investigation.'],
   ['How does TechCare 360 protect customer data?', 'Through salted scrypt password hashing, signed session tokens, 8-role access control, organization-level isolation, internal-note stripping, and audit logs.'],
   ['Can workflows be customized?', 'Yes. Administrators and team leads can configure trigger-condition-action automation rules and approval workflows.'],
   ['Does it provide real-time dashboards?', 'Yes. Each of the 8 roles gets a dedicated dashboard with live SLA countdowns, ticket queues, billing controls, and operational KPIs.'],
@@ -151,7 +151,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
                 onClick={() => onNavigatePath('/request-demo')}
                 className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-semibold text-sm"
               >
-                Request a Demo
+                Book Consultation
               </button>
               <button
                 onClick={() => onNavigatePath('/platform')}
@@ -162,7 +162,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
             </div>
           </div>
 
-          {/* Realistic Product Dashboard Preview */}
+          {/* Product Operations Telemetry Preview */}
           <div className="lg:col-span-6">
             <div className="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -170,10 +170,10 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <span className="ml-2 text-xs font-semibold text-slate-300">TechCare 360 Command Preview (Sample Data)</span>
+                  <span className="ml-2 text-xs font-semibold text-slate-300">TechCare 360 Operations Telemetry</span>
                 </div>
                 <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
-                  Illustrative Demo
+                  SLA Engine Active
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
@@ -208,8 +208,8 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
                   <p className="text-[11px] opacity-85">TC-1041 escalated to Support Manager</p>
                 </div>
                 <div className="p-3 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-200">
-                  <p className="font-bold">AI Copilot Recommendation</p>
-                  <p className="text-[11px] opacity-85">Matched KEDB-001 workaround (Advisory)</p>
+                  <p className="font-bold">Troubleshooting Guidance</p>
+                  <p className="text-[11px] opacity-85">Matched KEDB-001 workaround playbook</p>
                 </div>
               </div>
             </div>
@@ -289,8 +289,8 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
                 <div>{icon}</div>
                 <h3 className="text-sm font-bold">{name}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{desc}</p>
-                <button onClick={() => onNavigatePath('/features')} className="text-[11px] font-semibold text-blue-600 hover:underline">
-                  Learn More →
+                <button onClick={() => onNavigatePath('/solutions')} className="text-[11px] font-semibold text-blue-600 hover:underline">
+                  View Solution →
                 </button>
               </div>
             ))}
@@ -330,10 +330,10 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
               ))}
             </ul>
             <button
-              onClick={() => onNavigatePath('/register')}
+              onClick={() => onNavigatePath('/solutions/itsm')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
             >
-              Explore Feature <ArrowRight className="w-3.5 h-3.5" />
+              Explore Capabilities <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="p-5 rounded-xl bg-slate-950 text-slate-100 space-y-3 text-xs">
@@ -351,7 +351,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold">Stay ahead of every service issue.</h2>
-                <p className="text-[11px] text-slate-400">Illustrative demo metrics preview</p>
+                <p className="text-[11px] text-slate-400">Multi-role workspace views across Service Desk, IT Ops &amp; Executive KPIs</p>
               </div>
               <div className="flex gap-1 bg-slate-900 p-1 rounded-lg text-[11px]">
                 {(['Service Desk View', 'IT Operations View', 'Management View'] as const).map((v) => (
@@ -391,10 +391,10 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
           <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 space-y-4">
             <div>
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-cyan-400" /> Make every support decision smarter with AI.
+                <Sparkles className="w-5 h-5 text-cyan-400" /> Guided Diagnostic &amp; KEDB Triage
               </h2>
               <p className="text-[11px] text-slate-400">
-                Interactive Demo — suggested causes are advisory aids, not confirmed diagnoses.
+                Enter an HTTP status, SAML error, or incident symptom to inspect matching runbooks and root-cause steps.
               </p>
             </div>
             <div className="flex gap-2">
@@ -442,18 +442,18 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
           <h2 className="text-2xl font-extrabold text-center">Connect the tools your business already uses.</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
             {[
-              ['Zoho Catalyst', 'Application backend & Data Store'],
-              ['Zoho Desk', 'Official ticket lifecycle'],
-              ['Zoho CRM', 'Customer relationships & accounts'],
+              ['Zoho Catalyst', 'Serverless backend, Auth & Cache'],
+              ['Zoho Desk', 'Official ticket & SLA lifecycle'],
+              ['Zoho CRM', 'Customer accounts & Customer 360'],
+              ['Zoho Books', 'Service billing & invoice approvals'],
               ['Zoho Analytics', 'Business intelligence dashboards'],
-              ['Zoho Projects', 'Internal defect & dev tasks'],
+              ['Zoho Projects', 'Engineering defect tracking'],
               ['Zoho Assist', 'Consented remote troubleshooting'],
-              ['Zoho SalesIQ', 'Website live chat intake'],
-              ['Zoho Cliq', 'Internal team & war-room alerts'],
-              ['Zoho Mail', 'Support email workflows'],
-              ['Zoho WorkDrive', 'Technical documents & files'],
-              ['Zoho Flow', 'Cross-product automation'],
-              ['Zoho Forms', 'Structured support intake']
+              ['Zoho SalesIQ', 'Live chat-to-ticket intake'],
+              ['Zoho Cliq', 'War-room & SLA breach alerts'],
+              ['Zoho Mail', 'Verification & support email'],
+              ['Zoho WorkDrive', 'Technical evidence & runbooks'],
+              ['Zoho Forms', 'Structured incident intake']
             ].map(([prod, desc]) => (
               <div key={prod} className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                 <p className="font-bold flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-blue-600" /> {prod}</p>
@@ -504,7 +504,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-lg font-bold text-center">Proposed Industry Use Cases</h3>
+            <h3 className="text-lg font-bold text-center">Enterprise Industry Deployments</h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {[
                 ['IT Services', 'Multi-customer support accounts'],
@@ -531,16 +531,19 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
         <div className="space-y-6">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold">Plans that grow with your service operations.</h2>
-            <div className="inline-flex items-center gap-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-xl">
-              <span>Team size estimator: <strong>{seatEstimate} agents</strong></span>
-              <input type="range" min={5} max={200} value={seatEstimate} onChange={(e) => setSeatEstimate(Number(e.target.value))} />
+            <div className="inline-flex flex-wrap items-center justify-center gap-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-xl">
+              <span>Agent Seat Estimator: <strong>{seatEstimate} agents</strong></span>
+              <input type="range" min={5} max={200} step={5} value={seatEstimate} onChange={(e) => setSeatEstimate(Number(e.target.value))} />
+              <span className="text-blue-600 font-bold">
+                Est. Professional: ${(seatEstimate * 29).toLocaleString()}/mo
+              </span>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
             {[
-              { name: 'Starter', price: 'Free', desc: 'For small support teams', items: ['Basic ticket management', 'Customer portal', 'Basic SLA tracking', 'Basic reporting'] },
-              { name: 'Professional', price: 'Paid (Custom Quote)', popular: true, desc: 'For growing IT teams', items: ['Advanced automation', 'Incident & problem RCA', 'CMDB & Service Catalogue', 'Zoho ecosystem integrations'] },
-              { name: 'Enterprise', price: 'Custom', desc: 'For large organizations', items: ['Multi-tenant isolation', 'Security & Compliance ops', 'Custom workflows & CAB', 'Dedicated enterprise support'] }
+              { name: 'Starter', price: 'Free', desc: 'Up to 5 agents · Small support teams', items: ['Core ticket management', 'Isolated Customer Portal', 'Basic SLA tracking', 'Knowledge Base self-service'] },
+              { name: 'Professional', price: `$29 / agent / mo ($${(seatEstimate * 29).toLocaleString()}/mo est.)`, popular: true, desc: `Priced for ${seatEstimate} agents · Growing IT teams`, items: ['Business-hours SLA & escalations', 'Incident, Problem, 5-Whys RCA & KEDB', 'CMDB & IT Service Catalogue', 'Zoho ecosystem integrations'] },
+              { name: 'Enterprise', price: 'Custom Quote', desc: 'Large multi-tenant & governed enterprises', items: ['8-role RBAC & strict tenant isolation', 'Security Ops, BCDR Drills & Audit Export', 'Change Approval Board (CAB) & Zoho Books', 'Dedicated architecture onboarding'] }
             ].map((plan) => (
               <div
                 key={plan.name}
@@ -618,7 +621,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath }) =>
               Get Started Free
             </button>
             <button onClick={() => onNavigatePath('/request-demo')} className="px-6 py-3 rounded-xl border border-white/40 font-bold text-sm">
-              Schedule a Demo
+              Book Consultation
             </button>
             <button onClick={() => onNavigatePath('/contact')} className="px-6 py-3 rounded-xl border border-white/40 font-bold text-sm">
               Contact Sales

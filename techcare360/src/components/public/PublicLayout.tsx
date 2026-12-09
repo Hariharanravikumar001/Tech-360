@@ -12,20 +12,21 @@ interface Props {
 }
 
 const PUBLIC_SEARCH_INDEX = [
-  { title: 'Platform Overview — 5 Product Pillars', path: '/platform', category: 'Platform' },
-  { title: '32 ITSM & ITOM Features & CMDB', path: '/features', category: 'Features' },
+  { title: 'Platform Overview — Unified Service Architecture', path: '/platform', category: 'Platform' },
+  { title: 'Enterprise Capabilities & Module Suite', path: '/features', category: 'Platform' },
+  { title: 'Enterprise Solutions Overview', path: '/solutions', category: 'Solutions' },
   { title: 'IT Service Management (ITSM)', path: '/solutions/itsm', category: 'Solutions' },
   { title: 'IT Operations & Alert Correlation', path: '/solutions/it-operations', category: 'Solutions' },
-  { title: 'Product Support & DevOps Releases', path: '/solutions/product-support', category: 'Solutions' },
-  { title: 'Customer Experience & CSAT', path: '/solutions/customer-experience', category: 'Solutions' },
-  { title: 'AI Support Copilot & Deflection', path: '/ai', category: 'AI' },
-  { title: 'Zoho Ecosystem Integrations', path: '/integrations', category: 'Integrations' },
-  { title: 'Starter, Professional & Enterprise Pricing', path: '/pricing', category: 'Pricing' },
-  { title: 'Implementation & API Documentation', path: '/docs', category: 'Resources' },
-  { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Resources' },
-  { title: 'Role Demo Videos & Screen Recorder (EN / Tamil)', path: '/demo-studio', category: 'Resources' },
+  { title: 'Product Support & Release Engineering', path: '/solutions/product-support', category: 'Solutions' },
+  { title: 'Customer Experience & Success', path: '/solutions/customer-experience', category: 'Solutions' },
+  { title: 'Zoho Ecosystem Integrations (14 Products)', path: '/integrations', category: 'Integrations' },
+  { title: 'Plans & Agent Seat Calculator', path: '/pricing', category: 'Pricing' },
+  { title: 'API & Catalyst Implementation Docs', path: '/docs', category: 'Resources' },
+  { title: 'Enterprise Security & Data Governance', path: '/security', category: 'Trust' },
   { title: 'Live Service Availability & Status', path: '/status', category: 'Trust' },
-  { title: 'Enterprise Security & Governance', path: '/security', category: 'Trust' }
+  { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Resources' },
+  { title: 'About TechCare 360', path: '/about', category: 'Company' },
+  { title: 'Contact Sales & Request Consultation', path: '/request-demo', category: 'Company' }
 ];
 
 export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, children }) => {
@@ -37,41 +38,30 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
   const [cookieSaved, setCookieSaved] = useState(() => Boolean(localStorage.getItem('tc360_cookie_consent')));
 
   const navMenus = [
-    {
-      label: 'Product',
-      items: [
-        { label: 'Platform Overview', path: '/platform' },
-        { label: 'Core Features (32 Modules)', path: '/features' },
-        { label: 'AI Support Copilot', path: '/ai' }
-      ]
-    },
+    { label: 'Platform', path: '/platform' },
     {
       label: 'Solutions',
       items: [
+        { label: 'All Enterprise Solutions', path: '/solutions' },
         { label: 'IT Service Management', path: '/solutions/itsm' },
         { label: 'IT Operations & Monitoring', path: '/solutions/it-operations' },
         { label: 'Product Support Engineering', path: '/solutions/product-support' },
-        { label: 'Customer Experience', path: '/solutions/customer-experience' }
+        { label: 'Customer Experience & Success', path: '/solutions/customer-experience' }
       ]
     },
-    {
-      label: 'Integrations',
-      items: [
-        { label: 'Zoho Ecosystem Overview', path: '/integrations' },
-        { label: 'System Status Page', path: '/status' }
-      ]
-    },
+    { label: 'Integrations', path: '/integrations' },
+    { label: 'Pricing', path: '/pricing' },
     {
       label: 'Resources',
       items: [
         { label: 'Documentation', path: '/docs' },
-        { label: 'Demo Videos & Screen Recorder', path: '/demo-studio' },
+        { label: 'Security & Governance', path: '/security' },
+        { label: 'System Status', path: '/status' },
         { label: 'FAQs', path: '/faq' },
-        { label: 'Security Architecture', path: '/security' }
+        { label: 'About Us', path: '/about' },
+        { label: 'Contact Sales', path: '/contact' }
       ]
-    },
-    { label: 'Pricing', path: '/pricing' },
-    { label: 'Company', items: [{ label: 'About TechCare 360', path: '/about' }, { label: 'Contact Sales', path: '/contact' }] }
+    }
   ];
 
   const searchHits = PUBLIC_SEARCH_INDEX.filter(
@@ -92,11 +82,11 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
         <div className="bg-slate-900 text-slate-100 text-xs py-2 pl-4 pr-10 flex items-center justify-center gap-3 relative">
           <span className="inline-flex flex-wrap items-center justify-center gap-2 text-center">
             <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-[10px] uppercase">
-              Release v2.5
+              Enterprise ITSM
             </span>
-            Introducing TechCare 360 — One platform for smarter IT support and service operations.
-            <button onClick={() => onNavigatePath('/docs')} className="underline text-cyan-300 font-semibold">
-              Release notes →
+            TechCare 360 on Zoho Catalyst — Unified Customer Support, Service Desk, SLA, CMDB &amp; Billing Operations.
+            <button onClick={() => onNavigatePath('/platform')} className="underline text-cyan-300 font-semibold">
+              Explore platform →
             </button>
           </span>
           <button
@@ -180,7 +170,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
               onClick={() => onNavigatePath('/request-demo')}
               className="hidden md:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
             >
-              Request Demo
+              Book Consultation
             </button>
             <button
               onClick={() => onNavigatePath('/register')}
@@ -244,12 +234,12 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Product</p>
+            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Platform</p>
             {[
               ['Platform Overview', '/platform'],
-              ['32 Enterprise Modules', '/features'],
+              ['Enterprise Solutions', '/solutions'],
               ['Zoho Integrations', '/integrations'],
-              ['Pricing Plans', '/pricing']
+              ['Pricing & Plans', '/pricing']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
                 {label}
@@ -262,7 +252,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             {[
               ['About Us', '/about'],
               ['Contact Sales', '/contact'],
-              ['Request Demo', '/request-demo'],
+              ['Book Consultation', '/request-demo'],
               ['Security & Trust', '/security']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
@@ -275,9 +265,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             <p className="font-bold text-white uppercase tracking-wider text-[11px]">Resources</p>
             {[
               ['Documentation', '/docs'],
-              ['Demo Studio (EN + தமிழ்)', '/demo-studio'],
-              ['AI Capabilities', '/ai'],
-              ['Service Status', '/status'],
+              ['System Status', '/status'],
               ['FAQs', '/faq']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">

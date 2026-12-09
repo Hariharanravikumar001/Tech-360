@@ -942,7 +942,7 @@ function createInitialSeed() {
         status: 'Awaiting Consent',
         customerConsented: false,
         consentedAt: null,
-        joinUrl: 'https://assist.zoho.in/join/AST-55190-demo',
+        joinUrl: 'https://assist.zoho.in/join/AST-55190',
         resolutionNotes: '',
         createdAt: minutesAgo(18)
       }

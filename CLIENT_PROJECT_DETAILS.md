@@ -67,7 +67,7 @@ TechCare 360 enforces strict backend RBAC (`requireRoles(...)`), per-organizatio
   - `/register`: Customer self-registration (redirects to `/login` with pre-filled email & confirmation banner) plus invite-code-gated staff signup.
   - Note: Demo quick-fill credentials and mock Google Sign-In buttons remain hidden when `demoAuthEnabled` / `googleConfigured` are `false` in `/auth/meta`.
 
-### Authenticated Workspace Modules (25 Navigation Sections)
+### Authenticated Workspace Modules (24 Core Operations Sections)
 1. **Role-Specific Dashboards (`dashboard`)** — Distinct KPIs and quick actions tailored to each of the 8 roles.
 2. **Omnichannel Ticketing (`tickets`)** — Ticket creation, priority/category routing, business-hours SLA countdowns, public/internal comment isolation, reopen, escalation, and CSAT feedback (`<= 2` stars auto-creates follow-up alerts).
 3. **Live Chat & Omnichannel Intake (`omnichannel`)** — Zoho SalesIQ, Zoho Mail, and Zoho Forms event ingestion with 1-click chat-to-ticket conversion + Zoho Cliq alert dispatch.
@@ -80,19 +80,18 @@ TechCare 360 enforces strict backend RBAC (`requireRoles(...)`), per-organizatio
 10. **Escalation Queue (`escalations`)** — Tiered escalation approvals and breach tracking.
 11. **Technician Workforce (`technicians`)** — Capacity/skills workload tracking, availability status toggles, and routing recommendations.
 12. **Knowledge Management (`knowledge`)** — Article authoring, manager publishing workflow, helpfulness voting, and ticket-form self-service deflection.
-13. **Remote Support (`remote-support`)** — Consent-gated Zoho Assist remote session workflow (`Awaiting Consent` -> Customer Consent -> Session Completion).
-14. **Service Billing & Books Invoices (`billing`)** — Draft invoice creation (`finance_exec` / `system_admin`), Finance Approval gate (syncs to Zoho Books and reveals invoice to customer), and settlement tracking (`Paid`).
+13. **Remote Assistance (`remote-support`)** — Consent-gated Zoho Assist remote session workflow (`Awaiting Consent` -> Customer Consent -> Session Completion).
+14. **Invoices & Billing (`billing`)** — Draft invoice creation (`finance_exec` / `system_admin`), Finance Approval gate (syncs to Zoho Books and reveals invoice to customer), and settlement tracking (`Paid`).
 15. **IT Service Catalogue (`service-catalogue`)** — Predefined IT service requests (`Account`, `Access`, `Laptop`, `Software`, `VPN`, `Mailbox`, `MFA`, `Server`) with approval workflow.
 16. **CMDB & Assets (`assets`)** — Hardware/software/server assets, customer environments, and service-to-infrastructure dependency health.
 17. **Infrastructure Monitoring & Alert Correlation (`monitoring`)** — Host telemetry, maintenance mode toggles, alert acknowledgment, and 1-click alert-to-incident conversion.
 18. **Change & Release Management (`changes`)** — Normal/Standard/Emergency change requests, rollback plans, and Change Approval Board (CAB) approvals.
-19. **Intelligent Ops & Automation (`enterprise-ops`)** — Security Ops, BCDR DR drills, DevOps release rollbacks, Vendor SLAs, Automation rule toggles, Multi-tenant subscriptions, and Rule-Based Advisory Copilot.
+19. **Enterprise Governance & Automation (`enterprise-ops`)** — Security Ops, BCDR DR drills, DevOps release rollbacks, Vendor SLAs, Automation rule toggles, Multi-tenant subscriptions, and Symptom Triage Assistance.
 20. **Reports & Analytics (`reports`)** — Performance KPIs, SLA/CSAT summaries, CSV exports, and scheduled customer report jobs.
-21. **Integrations & Catalyst DB Health (`integrations`)** — Live health status for all 14 Zoho products, sync logs, retry/DLQ triggers, and Catalyst Data Store verification.
+21. **Integrations & Catalyst DB Health (`integrations`)** — Health status for all 14 Zoho products, sync logs, retry/DLQ triggers, and Catalyst Data Store verification.
 22. **Notifications Centre (`notifications`)** — In-app unread counters, SLA/consent/billing alerts, mark-read actions.
 23. **Security & Audit Logs (`audit-logs`)** — Immutable actor/entity/action audit trail.
-24. **Admin & RBAC (`settings`)** — User provisioning, role assignment, organization creation, and 8-role permission visibility (`system_admin` only).
-25. **My Profile (`profile`)** — Locked to the logged-in user's role with safe profile updates and clean logout.
+24. **Admin & RBAC (`settings`)** — User provisioning, role assignment, organization creation, and 8-role permission visibility (`system_admin` only), plus **My Profile (`profile`)**.
 
 ---
 
@@ -151,4 +150,3 @@ All 29 schema CSVs are located in [`documentation/database/catalyst-datastore-im
    - [ER Diagram & Schema](documentation/database/er-diagram-and-schema.md)
    - [Frontend & Dashboards](documentation/architecture/frontend-and-dashboards.md)
    - [Catalyst Console Setup](documentation/deployment/catalyst-console-setup.md)
-   - [Recruiter & Stakeholder Demo Walkthrough](documentation/recruiter-demo-walkthrough.md)

@@ -6,8 +6,8 @@ const { UserManagement } = require('@zcatalyst/auth');
 const { Cache } = require('@zcatalyst/cache');
 const { ZCQL } = require('@zcatalyst/zcql');
 
-const CACHE_MANIFEST_KEY = 'tc360_state_manifest';
-const CACHE_CHUNK_PREFIX = 'tc360_state_c';
+const CACHE_MANIFEST_KEY = 'tc360_v2_manifest';
+const CACHE_CHUNK_PREFIX = 'tc360_v2_c';
 const CACHE_CHUNK_SIZE = 8000;
 
 /**

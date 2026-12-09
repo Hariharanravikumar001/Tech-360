@@ -33,8 +33,7 @@ export type NavSection =
   | 'profile'
   | 'service-catalogue'
   | 'monitoring'
-  | 'enterprise-ops'
-  | 'demo-studio';
+  | 'enterprise-ops';
 
 export type IntegrationConnectionStatus = 'LIVE' | 'CONFIGURED' | 'MOCKED' | 'TESTED' | 'UNSUPPORTED';
 

@@ -176,10 +176,10 @@ export const EnterpriseOpsPage: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            Enterprise Operations, Rule-Based Triage &amp; Automation Suite
+            Enterprise Governance, Automation &amp; Operations
           </h1>
           <p className="text-xs text-slate-500">
-            Transparent rule-based symptom matching, workflow automation, DevOps releases, BCDR, vendors, security &amp; multi-tenant billing
+            Symptom-based triage assistance, workflow automation, release tracking, BCDR readiness, vendors, security &amp; multi-tenant billing
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">

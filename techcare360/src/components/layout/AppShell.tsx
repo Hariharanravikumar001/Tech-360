@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Ticket, Building2, ShieldAlert, Wrench, Clock, AlertTriangle,
   Users, BookOpen, MonitorSmartphone, Server, GitPullRequest, BarChart3, Activity,
   Bell, ShieldCheck, Settings, UserCircle2, LogOut, Sun, Moon, Menu, X, ChevronRight, Search,
-  ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare, Video
+  ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare
 } from 'lucide-react';
 import { NavSection, NotificationItem, RoleKey } from '../../types/techcare';
 import { useAuth } from '../../context/AuthContext';
@@ -22,19 +22,19 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'My Dashboard', icon: <LayoutDashboard className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
   { id: 'tickets', label: 'Tickets', icon: <Ticket className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
   { id: 'omnichannel', label: 'Live Chat & Omnichannel', icon: <MessageSquare className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer'] },
-  { id: 'customers', label: 'Customers & CRM', icon: <Building2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'customers', label: 'Customers & CRM', icon: <Building2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'read_only_manager'] },
   { id: 'customer-success', label: 'Customer Success', icon: <HeartHandshake className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'customer_success_exec', 'read_only_manager'] },
   { id: 'incidents', label: 'Incidents & War Room', icon: <ShieldAlert className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'problems', label: 'Problems, RCA & KEDB', icon: <Wrench className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'diagnostics', label: 'Diagnostics Workbench', icon: <TerminalSquare className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2'] },
   { id: 'sla', label: 'SLA Management', icon: <Clock className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'read_only_manager'] },
-  { id: 'escalations', label: 'Escalations', icon: <AlertTriangle className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'escalations', label: 'Escalations', icon: <AlertTriangle className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'read_only_manager'] },
   { id: 'technicians', label: 'Technicians', icon: <Users className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'knowledge', label: 'Knowledge Base', icon: <BookOpen className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'customer', 'read_only_manager'] },
-  { id: 'remote-support', label: 'Remote Support', icon: <MonitorSmartphone className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer'] },
-  { id: 'billing', label: 'Billing & Books Invoices', icon: <Receipt className="w-4 h-4" />, roles: ['system_admin', 'finance_exec', 'customer_success_exec', 'customer', 'read_only_manager'] },
+  { id: 'remote-support', label: 'Remote Assistance', icon: <MonitorSmartphone className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer'] },
+  { id: 'billing', label: 'Invoices & Billing', icon: <Receipt className="w-4 h-4" />, roles: ['system_admin', 'finance_exec', 'customer_success_exec', 'customer', 'read_only_manager'] },
   { id: 'service-catalogue', label: 'Service Catalogue', icon: <ClipboardList className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer', 'read_only_manager'] },
-  { id: 'assets', label: 'CMDB & Assets', icon: <Server className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer', 'read_only_manager'] },
+  { id: 'assets', label: 'CMDB & Assets', icon: <Server className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'monitoring', label: 'Infra & Alert Correlation', icon: <Cpu className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'changes', label: 'Change & Releases', icon: <GitPullRequest className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_engineer_l2', 'read_only_manager'] },
   { id: 'enterprise-ops', label: 'Intelligent Ops & Automation', icon: <Sparkles className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'read_only_manager'] },
@@ -43,7 +43,6 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
   { id: 'audit-logs', label: 'Audit Logs', icon: <ShieldCheck className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'read_only_manager'] },
   { id: 'settings', label: 'Admin & RBAC', icon: <Settings className="w-4 h-4" />, roles: ['system_admin'] },
-  { id: 'demo-studio', label: 'Demo Videos & Recorder', icon: <Video className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] },
   { id: 'profile', label: 'My Profile', icon: <UserCircle2 className="w-4 h-4" />, roles: ['system_admin', 'support_team_lead', 'support_agent_l1', 'support_engineer_l2', 'customer_success_exec', 'finance_exec', 'customer', 'read_only_manager'] }
 ];
 
@@ -122,7 +121,7 @@ export const AppShell: React.FC<Props> = ({
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <BrandLogo size="sm" subtitle={role.replace('_', ' ')} />
+          <BrandLogo size="sm" subtitle={role.replace(/_/g, ' ')} />
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -172,7 +171,7 @@ export const AppShell: React.FC<Props> = ({
           <div className="fixed inset-0 bg-slate-950/60" onClick={() => setMobileOpen(false)} />
           <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col z-10 shadow-xl">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <BrandLogo size="sm" subtitle={role.replace('_', ' ')} />
+              <BrandLogo size="sm" subtitle={role.replace(/_/g, ' ')} />
               <button onClick={() => setMobileOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
                 <X className="w-4 h-4" />
               </button>
@@ -296,7 +295,7 @@ export const AppShell: React.FC<Props> = ({
               <UserCircle2 className="w-4 h-4 text-blue-600" />
               <span className="hidden sm:inline font-semibold max-w-[140px] truncate">{currentUser.fullName}</span>
               <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold text-[10px] uppercase">
-                {role.replace('_', ' ')}
+                {role.replace(/_/g, ' ')}
               </span>
             </button>
 

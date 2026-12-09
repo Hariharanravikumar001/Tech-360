@@ -76,7 +76,7 @@ export const ProfilePage: React.FC = () => {
         <div>
           <p className="text-slate-500">Assigned Role</p>
           <p className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold uppercase">
-            <Shield className="w-3.5 h-3.5" /> {currentUser.roleKey.replace('_', ' ')}
+            <Shield className="w-3.5 h-3.5" /> {currentUser.roleKey.replace(/_/g, ' ')}
           </p>
         </div>
         <div>

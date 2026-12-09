@@ -60,4 +60,3 @@ catalyst deploy --only "functions:techcare_api,functions:sla_monitor_cron,functi
 | **REST API Spec** | `/api/v1/*` contracts, `X-TechCare-Token` auth, RBAC & workflows | [`api-specification.md`](documentation/api/api-specification.md) |
 | **Frontend & Dashboards** | 8 role dashboards, light-first Tailwind + Framer Motion design system | [`frontend-and-dashboards.md`](documentation/architecture/frontend-and-dashboards.md) |
 | **Catalyst Console Setup** | Importing Data Store tables, Cron schedules & environment variables | [`catalyst-console-setup.md`](documentation/deployment/catalyst-console-setup.md) |
-| **Recruiter Demo Guide** | End-to-end walkthrough script demonstrating Zoho TSE / PSE skills | [`recruiter-demo-walkthrough.md`](documentation/recruiter-demo-walkthrough.md) |
