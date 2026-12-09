@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ChevronDown, Sun, Moon, Search, X, Menu, ArrowRight, ShieldCheck
-} from 'lucide-react';
-import { useTheme } from '../../context/ThemeContext';
+import { ChevronDown, Search, X, Menu, ArrowRight, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 
 interface Props {
@@ -12,26 +9,22 @@ interface Props {
 }
 
 const PUBLIC_SEARCH_INDEX = [
-  { title: 'Platform Overview — Unified Service Architecture', path: '/platform', category: 'Platform' },
-  { title: 'Enterprise Capabilities & Module Suite', path: '/features', category: 'Platform' },
+  { title: 'Platform Overview — TechCare 360 Unified ITSM', path: '/platform', category: 'Platform' },
   { title: 'Enterprise Solutions Overview', path: '/solutions', category: 'Solutions' },
   { title: 'IT Service Management (ITSM)', path: '/solutions/itsm', category: 'Solutions' },
   { title: 'IT Operations & Alert Correlation', path: '/solutions/it-operations', category: 'Solutions' },
-  { title: 'Product Support & Release Engineering', path: '/solutions/product-support', category: 'Solutions' },
-  { title: 'Customer Experience & Success', path: '/solutions/customer-experience', category: 'Solutions' },
-  { title: 'Zoho Ecosystem Integrations (14 Products)', path: '/integrations', category: 'Integrations' },
-  { title: 'Plans & Agent Seat Calculator', path: '/pricing', category: 'Pricing' },
-  { title: 'API & Catalyst Implementation Docs', path: '/docs', category: 'Resources' },
+  { title: 'Product Support Engineering', path: '/solutions/product-support', category: 'Solutions' },
+  { title: 'Customer Experience & Billing', path: '/solutions/customer-experience', category: 'Solutions' },
+  { title: 'Pricing Plans (Indian Rupee ₹)', path: '/pricing', category: 'Pricing' },
+  { title: 'Architecture & REST API Documentation', path: '/docs', category: 'Resources' },
   { title: 'Enterprise Security & Data Governance', path: '/security', category: 'Trust' },
   { title: 'Live Service Availability & Status', path: '/status', category: 'Trust' },
   { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Resources' },
   { title: 'About TechCare 360', path: '/about', category: 'Company' },
-  { title: 'Contact Sales & Request Consultation', path: '/request-demo', category: 'Company' }
+  { title: 'Book a Consultation / Contact Sales', path: '/request-demo', category: 'Company' }
 ];
 
 export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, children }) => {
-  const { theme, toggleTheme } = useTheme();
-  const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,14 +35,13 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
     {
       label: 'Solutions',
       items: [
-        { label: 'All Enterprise Solutions', path: '/solutions' },
+        { label: 'Solutions Overview', path: '/solutions' },
         { label: 'IT Service Management', path: '/solutions/itsm' },
         { label: 'IT Operations & Monitoring', path: '/solutions/it-operations' },
         { label: 'Product Support Engineering', path: '/solutions/product-support' },
-        { label: 'Customer Experience & Success', path: '/solutions/customer-experience' }
+        { label: 'Customer Experience & Billing', path: '/solutions/customer-experience' }
       ]
     },
-    { label: 'Integrations', path: '/integrations' },
     { label: 'Pricing', path: '/pricing' },
     {
       label: 'Resources',
@@ -76,37 +68,15 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      {/* Section 1: Announcement Bar */}
-      {showAnnouncement && (
-        <div className="bg-slate-900 text-slate-100 text-xs py-2 pl-4 pr-10 flex items-center justify-center gap-3 relative">
-          <span className="inline-flex flex-wrap items-center justify-center gap-2 text-center">
-            <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-[10px] uppercase">
-              Enterprise ITSM
-            </span>
-            TechCare 360 on Zoho Catalyst — Unified Customer Support, Service Desk, SLA, CMDB &amp; Billing Operations.
-            <button onClick={() => onNavigatePath('/platform')} className="underline text-cyan-300 font-semibold">
-              Explore platform →
-            </button>
-          </span>
-          <button
-            onClick={() => setShowAnnouncement(false)}
-            aria-label="Dismiss announcement"
-            className="absolute right-3 p-1 text-slate-400 hover:text-white"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Section 2: Sticky Header & Navigation */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Sticky Header & Navigation */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <button onClick={() => onNavigatePath('/')} className="hover:opacity-95 transition">
             <BrandLogo size="md" subtitle="Enterprise ITSM" />
           </button>
 
-          {/* Desktop Dropdown Navigation */}
+          {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-1">
             {navMenus.map((menu) =>
               menu.path ? (
@@ -115,24 +85,24 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
                   onClick={() => onNavigatePath(menu.path!)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${
                     currentPath === menu.path
-                      ? 'text-blue-600 bg-blue-50 dark:bg-blue-950/60'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'text-blue-600 bg-blue-50'
+                      : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {menu.label}
                 </button>
               ) : (
                 <div key={menu.label} className="relative group">
-                  <button className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <button className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-700 hover:bg-slate-100">
                     {menu.label} <ChevronDown className="w-3.5 h-3.5" />
                   </button>
                   <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all absolute left-0 top-full pt-1.5 w-60 z-50">
-                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl p-1.5 space-y-0.5">
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
                       {menu.items?.map((sub) => (
                         <button
                           key={sub.path}
                           onClick={() => onNavigatePath(sub.path)}
-                          className="w-full text-left px-3 py-2 text-xs font-medium rounded-lg hover:bg-blue-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                          className="w-full text-left px-3 py-2 text-xs font-medium rounded-lg hover:bg-blue-50 text-slate-700"
                         >
                           {sub.label}
                         </button>
@@ -148,27 +118,20 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
           <div className="flex items-center gap-2">
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700"
               aria-label="Search site"
             >
               <Search className="w-4 h-4" />
             </button>
             <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
-            <button
               onClick={() => onNavigatePath('/login')}
-              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700"
             >
               Sign In
             </button>
             <button
               onClick={() => onNavigatePath('/request-demo')}
-              className="hidden md:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+              className="hidden md:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50"
             >
               Book Consultation
             </button>
@@ -180,7 +143,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             </button>
             <button
               onClick={() => setMobileMenu(!mobileMenu)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700"
+              className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
               aria-label="Menu"
             >
               <Menu className="w-4 h-4" />
@@ -190,7 +153,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
 
         {/* Mobile Nav Drawer */}
         {mobileMenu && (
-          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2 text-xs">
+          <div className="lg:hidden border-t border-slate-200 bg-white p-4 space-y-2 text-xs">
             <div className="grid grid-cols-2 gap-2">
               {PUBLIC_SEARCH_INDEX.map((item) => (
                 <button
@@ -199,7 +162,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
                     onNavigatePath(item.path);
                     setMobileMenu(false);
                   }}
-                  className="text-left px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium"
+                  className="text-left px-3 py-2 rounded-lg bg-slate-50 font-medium text-slate-700"
                 >
                   {item.title.split('—')[0]}
                 </button>
@@ -220,26 +183,26 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Section 18: Enterprise Footer */}
+      {/* Enterprise Footer */}
       <footer className="bg-slate-950 text-slate-300 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 text-xs">
           <div className="lg:col-span-2 space-y-3">
-            <BrandLogo size="sm" subtitle="Zoho Catalyst ITSM" invertText />
+            <BrandLogo size="sm" subtitle="TechCare 360" invertText />
             <p className="text-slate-400 max-w-sm leading-relaxed">
-              Enterprise ITSM &amp; Intelligent Support Operations Platform built on Zoho Catalyst and the Zoho ecosystem.
+              Unified Enterprise IT Service Management, Technical Support Operations, SLA Governance, and Billing Platform.
             </p>
             <div className="inline-flex items-center gap-1.5 text-cyan-400 font-semibold">
-              <ShieldCheck className="w-4 h-4" /> Role-Based Isolation · OAuth 2.0 Architecture
+              <ShieldCheck className="w-4 h-4" /> Role-Based Isolation · Auditable Workflows
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Platform</p>
+            <p className="font-bold text-white uppercase tracking-wider text-[11px]">TechCare 360</p>
             {[
               ['Platform Overview', '/platform'],
               ['Enterprise Solutions', '/solutions'],
-              ['Zoho Integrations', '/integrations'],
-              ['Pricing & Plans', '/pricing']
+              ['Pricing & Plans (₹)', '/pricing'],
+              ['System Status', '/status']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
                 {label}
@@ -265,8 +228,9 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             <p className="font-bold text-white uppercase tracking-wider text-[11px]">Resources</p>
             {[
               ['Documentation', '/docs'],
-              ['System Status', '/status'],
-              ['FAQs', '/faq']
+              ['FAQs', '/faq'],
+              ['Sign In', '/login'],
+              ['Create Account', '/register']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
                 {label}
@@ -275,10 +239,10 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
           </div>
         </div>
         <div className="border-t border-slate-800/80 py-4 px-4 sm:px-6 text-[11px] text-slate-500 max-w-7xl mx-auto flex flex-wrap justify-between gap-2">
-          <span>© 2026 TechCare 360. Built for Enterprise IT Service &amp; Support Operations.</span>
+          <span>© 2026 TechCare 360. Enterprise IT Service &amp; Support Operations Platform.</span>
           <div className="flex gap-4">
             <button onClick={() => onNavigatePath('/security')} className="hover:text-slate-300">Privacy &amp; Data Protection</button>
-            <button onClick={() => onNavigatePath('/docs')} className="hover:text-slate-300">Terms &amp; API Docs</button>
+            <button onClick={() => onNavigatePath('/docs')} className="hover:text-slate-300">Documentation</button>
           </div>
         </div>
       </footer>
@@ -286,14 +250,14 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       {/* Global Public Search Modal */}
       {searchOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-20">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-4 shadow-2xl space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-4 shadow-2xl space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
               <Search className="w-4 h-4 text-slate-400" />
               <input
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search features, solutions, docs, pricing, FAQs..."
+                placeholder="Search platform, solutions, pricing, docs, FAQs..."
                 className="flex-1 bg-transparent text-sm outline-none"
               />
               <button onClick={() => setSearchOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
@@ -306,7 +270,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
                     onNavigatePath(hit.path);
                     setSearchOpen(false);
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-100 text-left"
                 >
                   <span className="font-medium">{hit.title}</span>
                   <span className="text-[11px] text-blue-600 flex items-center gap-1">
@@ -321,10 +285,10 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
 
       {/* Cookie Consent Bar */}
       {!cookieSaved && (
-        <div className="fixed bottom-4 right-4 z-40 max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 shadow-2xl text-xs space-y-2">
+        <div className="fixed bottom-4 right-4 z-40 max-w-sm bg-white border border-slate-200 rounded-xl p-4 shadow-2xl text-xs space-y-2">
           <p className="font-bold">Privacy &amp; Cookie Notice</p>
-          <p className="text-slate-500 dark:text-slate-400">
-            TechCare 360 uses essential session storage for authentication and theme preferences.
+          <p className="text-slate-500">
+            TechCare 360 uses essential session storage for secure authentication.
           </p>
           <button onClick={acceptCookies} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">
             Accept Essential

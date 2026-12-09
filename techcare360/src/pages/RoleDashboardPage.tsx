@@ -204,7 +204,7 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <KpiCard label="Pending Drafts" value={draftInvoices.length} sublabel="Awaiting Finance Approval" icon={<Clock className="w-5 h-5" />} accent="amber" />
           <KpiCard label="Approved / Issued Invoices" value={approvedOrPaid.length} sublabel="Visible to Customers" icon={<CheckCircle2 className="w-5 h-5" />} accent="emerald" />
-          <KpiCard label="Approved Service Value" value={`INR ${totalValue.toLocaleString()}`} sublabel="Synced to Zoho Books" icon={<Activity className="w-5 h-5" />} accent="blue" />
+          <KpiCard label="Approved Service Value" value={`₹${totalValue.toLocaleString('en-IN')}`} sublabel="INR · Ready for billing sync" icon={<Activity className="w-5 h-5" />} accent="blue" />
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
@@ -216,7 +216,7 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
                 <p className="font-semibold">{inv.organizationName} — {inv.description}</p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-bold">{inv.currency} {inv.amount.toLocaleString()}</span>
+                <span className="font-bold">₹{inv.amount.toLocaleString('en-IN')} ({inv.currency || 'INR'})</span>
                 <StatusBadge status={inv.status === 'Paid' || inv.status === 'Finance Approved' ? 'Approved' : inv.status} />
               </div>
             </div>

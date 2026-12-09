@@ -60,8 +60,8 @@ TechCare 360 enforces strict backend RBAC (`requireRoles(...)`), per-organizatio
 
 ## 4. Complete Application Scope (Public Site & Workspace Modules)
 
-### Public Marketing & Onboarding Portal (`/app/index.html` + Hash Routes)
-- **Landing & Product Routes:** `/`, `/platform`, `/features`, `/solutions`, `/solutions/itsm`, `/solutions/it-operations`, `/solutions/product-support`, `/solutions/customer-experience`, `/ai`, `/integrations`, `/pricing`, `/about`, `/contact`, `/request-demo`, `/docs`, `/faq`, `/status`, `/security`.
+### Public Website & Authentication Routes (`/app/index.html` + Hash Routes)
+- **Public Routes:** `/`, `/platform`, `/solutions`, `/solutions/itsm`, `/solutions/it-operations`, `/solutions/product-support`, `/solutions/customer-experience`, `/pricing` (`₹` INR pricing), `/about`, `/contact`, `/request-demo`, `/docs`, `/faq`, `/status`, `/security`.
 - **Authentication & Recovery Flows:**
   - `/login`: Email/password login, Email Verification panel (`/auth/send-verification` & `/auth/verify-email`), and Forgot/Reset Password panel (`/auth/forgot-password` & `/auth/reset-password`).
   - `/register`: Customer self-registration (redirects to `/login` with pre-filled email & confirmation banner) plus invite-code-gated staff signup.

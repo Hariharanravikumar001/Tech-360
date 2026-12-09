@@ -324,7 +324,7 @@ export const BillingFinancePage: React.FC = () => {
                 <td className="py-2.5 px-4 font-mono font-bold text-blue-600">{inv.invoiceNumber}</td>
                 <td className="py-2.5 px-4 font-semibold">{inv.organizationName}</td>
                 <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">{inv.description}</td>
-                <td className="py-2.5 px-4 font-bold">{inv.currency} {inv.amount.toLocaleString()}</td>
+                <td className="py-2.5 px-4 font-bold">₹{inv.amount.toLocaleString('en-IN')} ({inv.currency || 'INR'})</td>
                 <td className="py-2.5 px-4"><StatusBadge status={inv.status === 'Paid' || inv.status === 'Finance Approved' ? 'Approved' : inv.status} /></td>
                 {canManage && (
                   <td className="py-2.5 px-4 flex flex-wrap gap-1.5">
@@ -349,7 +349,7 @@ export const BillingFinancePage: React.FC = () => {
       <ConfirmDialog
         open={Boolean(approveTarget)}
         title="Approve Service Invoice & Sync to Zoho Books?"
-        description={`Approving ${approveTarget?.invoiceNumber} (${approveTarget?.currency} ${approveTarget?.amount}) makes the statement visible to ${approveTarget?.organizationName} and triggers Zoho Books invoice sync.`}
+        description={`Approving ${approveTarget?.invoiceNumber} (₹${approveTarget?.amount?.toLocaleString('en-IN')} ${approveTarget?.currency || 'INR'}) makes the statement visible to ${approveTarget?.organizationName} and triggers Zoho Books invoice sync.`}
         confirmLabel="Approve & Sync"
         onConfirm={handleConfirmApprove}
         onCancel={() => setApproveTarget(null)}

@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 
 interface ThemeContextValue {
-  theme: 'light' | 'dark';
+  theme: 'light';
   toggleTheme: () => void;
-  setTheme: (theme: 'light' | 'dark') => void;
+  setTheme: (theme: 'light') => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -13,22 +13,18 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Light theme by default per enterprise SaaS design specification; dark mode is opt-in
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('tc360_theme');
-    return saved === 'dark' ? 'dark' : 'light';
-  });
-
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') root.classList.add('dark');
-    else root.classList.remove('dark');
-    localStorage.setItem('tc360_theme', theme);
-  }, [theme]);
+    document.documentElement.classList.remove('dark');
+    try {
+      localStorage.removeItem('tc360_theme');
+    } catch {}
+  }, []);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-
-  return <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme: 'light', toggleTheme: () => {}, setTheme: () => {} }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 };
 
 export function useTheme() {

@@ -2,12 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, Ticket, Building2, ShieldAlert, Wrench, Clock, AlertTriangle,
   Users, BookOpen, MonitorSmartphone, Server, GitPullRequest, BarChart3, Activity,
-  Bell, ShieldCheck, Settings, UserCircle2, LogOut, Sun, Moon, Menu, X, ChevronRight, Search,
+  Bell, ShieldCheck, Settings, UserCircle2, LogOut, Menu, X, ChevronRight, Search,
   ClipboardList, Cpu, Sparkles, TerminalSquare, Receipt, HeartHandshake, MessageSquare
 } from 'lucide-react';
 import { NavSection, NotificationItem, RoleKey } from '../../types/techcare';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 import { apiRequest, apiRequestWithMeta } from '../../services/apiClient';
 import { BrandLogo } from '../common/BrandLogo';
 
@@ -74,7 +73,6 @@ export const AppShell: React.FC<Props> = ({
   children
 }) => {
   const { currentUser, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [globalQuery, setGlobalQuery] = useState('');
@@ -310,14 +308,6 @@ export const AppShell: React.FC<Props> = ({
                   {unreadCount}
                 </span>
               )}
-            </button>
-
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label="Toggle color theme"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
             </button>
 
             <button
