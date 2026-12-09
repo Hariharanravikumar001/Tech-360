@@ -146,7 +146,7 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath, onSe
               </span>
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              Manage customer support tickets, business-hours SLAs, L1/L2 technical troubleshooting, 5-Whys Root Cause Analysis, Zoho Billing INR subscriptions, and Zoho Books approvals inside one secure, role-isolated Zoho Catalyst platform.
+              TechCare 360 is an independent enterprise SaaS platform for customer support tickets, business-hours SLAs, L1/L2 technical troubleshooting, 5-Whys Root Cause Analysis, INR subscription billing, and finance approvals — running on Catalyst cloud functions with optional Zoho product connectors.
             </p>
             <div className="flex flex-wrap gap-3">
               <button
@@ -251,23 +251,23 @@ export const LandingPage: React.FC<Props> = ({ currentPath, onNavigatePath, onSe
         </div>
       </section>
 
-      {/* 3. Support & Subscription Lifecycle + Zoho Ecosystem Link */}
+      {/* 3. Support & Subscription Lifecycle + Integrations Link */}
       <section className="bg-white border-y border-slate-200 py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                How the Zoho-Connected Workflow Operates
+                How TechCare 360 Support &amp; Billing Operates
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Each Zoho service retains strict authoritative ownership while Catalyst coordinates RBAC, SLAs, entitlements, and retries.
+                TechCare 360 coordinates RBAC, SLAs, entitlements, and retries natively while connecting cleanly to external Zoho products configured by your administrator.
               </p>
             </div>
             <button
               onClick={() => onNavigatePath('/integrations')}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
             >
-              Inspect 15-Product Zoho Matrix <ArrowRight className="w-3.5 h-3.5" />
+              View Supported Integrations (15) <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 

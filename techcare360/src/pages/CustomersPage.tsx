@@ -71,7 +71,7 @@ export const CustomersPage: React.FC<{ onOpenTicket: (id: string) => void }> = (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Customers &amp; Organizations (Zoho CRM 360)</h1>
+          <h1 className="text-xl font-bold text-slate-900">Customers &amp; Account 360</h1>
           <p className="text-xs text-slate-500">
             Unified view of organization contacts, unresolved tickets, environments, assets &amp; CSAT
           </p>

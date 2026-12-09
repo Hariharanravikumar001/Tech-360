@@ -4,7 +4,7 @@ const express = require('express');
 const { ROLES, INTERNAL_ROLES } = require('../config/constants');
 const { requireAuth, requireRoles } = require('../middleware/auth');
 const { evaluateTicketSlaStatus } = require('../services/slaEngine');
-const { logIntegrationCall, replayIntegrationLog } = require('../adapters/zohoAdapters');
+const { logIntegrationCall, replayIntegrationLog, testLiveZohoConnection } = require('../adapters/zohoAdapters');
 const { buildIntegrationCatalog } = require('../adapters/zohoOAuthManager');
 const { recordAudit } = require('../services/auditService');
 
@@ -197,6 +197,56 @@ function createGovernanceRouter(repo) {
       },
       meta: { correlationId: req.correlationId }
     });
+  });
+
+  // --- Server-Side Zoho Connector Configuration Vault & Live API Probe (Super Admin Only) ---
+  router.post('/integrations/:serviceName/configure', requireAuth, requireRoles(ROLES.SUPER_ADMIN), async (req, res) => {
+    const serviceName = String(req.params.serviceName || '').toUpperCase();
+    const body = req.body || {};
+    const vault = repo.state.integrationCredentials || (repo.state.integrationCredentials = {});
+    const existing = vault[serviceName] || {};
+    const allowedKeys = ['dc', 'orgId', 'workspaceId', 'portalId', 'folderId', 'accountId', 'appId', 'webhookUrl', 'webhookSecret', 'clientId', 'clientSecret', 'refreshToken', 'accessToken'];
+    const next = { ...existing };
+    for (const k of allowedKeys) {
+      if (body[k] !== undefined && String(body[k]).trim() !== '') {
+        next[k] = String(body[k]).trim();
+      }
+    }
+    next.updatedAt = new Date().toISOString();
+    vault[serviceName] = next;
+    await repo.persist();
+
+    recordAudit(repo, {
+      actorUser: req.authUser,
+      action: 'INTEGRATION_CREDENTIALS_UPDATED',
+      entityType: 'INTEGRATION',
+      entityId: serviceName,
+      details: `Updated connector configuration (${Object.keys(next).filter((k) => k !== 'updatedAt').join(', ')})`
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        serviceName,
+        configuredFields: Object.keys(next).filter((k) => k !== 'updatedAt' && k !== 'dc'),
+        dc: next.dc || 'in'
+      },
+      meta: { correlationId: req.correlationId }
+    });
+  });
+
+  router.post('/integrations/:serviceName/test', requireAuth, requireRoles(ROLES.SUPER_ADMIN), async (req, res) => {
+    const serviceName = String(req.params.serviceName || '').toUpperCase();
+    const result = await testLiveZohoConnection(repo, serviceName, req.correlationId);
+    await repo.persist();
+    recordAudit(repo, {
+      actorUser: req.authUser,
+      action: 'INTEGRATION_LIVE_TEST',
+      entityType: 'INTEGRATION',
+      entityId: serviceName,
+      details: `${serviceName} probe -> HTTP ${result.httpStatus} (${result.mode})`
+    });
+    return res.json({ success: true, data: result, meta: { correlationId: req.correlationId } });
   });
 
   // --- Global Search (RBAC & Org-Isolated) ---

@@ -65,9 +65,9 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
     <AnimatedPage className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Support Tickets (Zoho Desk Synced)</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Authoritative ticket lifecycle with live SLA deadlines, auto-assignment &amp; incident linking
+          <h1 className="text-xl font-bold text-slate-900">Support Tickets</h1>
+          <p className="text-xs text-slate-500">
+            TechCare 360 ticket lifecycle with live SLA deadlines, auto-assignment &amp; incident linking
           </p>
         </div>
         {canCreate && (
@@ -152,7 +152,7 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
       )}
 
       {loading ? (
-        <LoadingSkeleton rows={5} label="Loading Zoho Desk synchronized tickets..." />
+        <LoadingSkeleton rows={5} label="Loading TechCare 360 tickets..." />
       ) : paged.length === 0 ? (
         <EmptyState
           title="No matching tickets"

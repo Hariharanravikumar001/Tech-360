@@ -102,9 +102,9 @@ export const CreateTicketModal: React.FC<Props> = ({ open, onClose, onCreated })
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Create Support Ticket</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Creates official ticket in Zoho Desk, computes SLA deadlines & runs auto-assignment
+            <h2 className="text-lg font-bold text-slate-900">Create Support Ticket</h2>
+            <p className="text-xs text-slate-500">
+              Creates a tracked TechCare 360 ticket, computes SLA deadlines, syncs configured integrations &amp; auto-assigns
             </p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">

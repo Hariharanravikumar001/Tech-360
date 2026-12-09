@@ -740,6 +740,32 @@ test('Version 2.0 Enterprise: INR integer paise & GST, Zoho Billing lifecycle, e
     });
     assert.equal(whk2.status, 200);
     assert.equal((await whk2.json()).data.duplicateIgnored, true);
+
+    // 7. Server-side integration credentials vault enforces RBAC and never leaks secrets
+    const custCfgTry = await fetch(`${baseUrl}/integrations/ZOHO_DESK/configure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': freshToken },
+      body: JSON.stringify({ orgId: '999', accessToken: 'secret-tok' })
+    });
+    assert.equal(custCfgTry.status, 403);
+
+    const adminToken = await loginAs(baseUrl, 'hari.admin@techcare360.in');
+    const adminCfg = await fetch(`${baseUrl}/integrations/ZOHO_DESK/configure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': adminToken },
+      body: JSON.stringify({ dc: 'in', orgId: '60088155191', accessToken: 'super-secret-oauth-value' })
+    });
+    assert.equal(adminCfg.status, 200);
+
+    const intHealth = await fetch(`${baseUrl}/integrations/health`, {
+      headers: { 'X-TechCare-Token': adminToken }
+    });
+    const intRawText = await intHealth.text();
+    assert.equal(intRawText.includes('super-secret-oauth-value'), false);
+    const intParsed = JSON.parse(intRawText);
+    const deskRow = intParsed.data.services.find((s) => s.serviceName === 'ZOHO_DESK');
+    assert.equal(deskRow.connectionStatus, 'CONFIGURED');
+    assert.ok(deskRow.configuredFields.includes('orgId'));
   } finally {
     if (prevWebhookSecret === undefined) delete process.env.WEBHOOK_SHARED_SECRET;
     else process.env.WEBHOOK_SHARED_SECRET = prevWebhookSecret;

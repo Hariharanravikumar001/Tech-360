@@ -1,6 +1,6 @@
 'use strict';
 
-const { getDcEndpoints, refreshZohoOAuthToken, zohoFetchWithBackoff } = require('./zohoOAuthManager');
+const { getDcEndpoints, resolveServiceConfig, refreshZohoOAuthToken, zohoFetchWithBackoff } = require('./zohoOAuthManager');
 const { logIntegrationCall, updateCheckpoint } = require('./zohoAdapters');
 
 /**
@@ -9,16 +9,13 @@ const { logIntegrationCall, updateCheckpoint } = require('./zohoAdapters');
  * otherwise runs in transparent sandbox adapter mode without fabricating live claims.
  */
 async function syncBillingSubscription(repo, { organization, plan, billingCycle, gstin, billingState, correlationId }) {
-  const token = await refreshZohoOAuthToken(
-    'billing',
-    process.env.ZOHO_BILLING_ACCESS_TOKEN,
-    process.env.ZOHO_BILLING_REFRESH_TOKEN
-  ).catch(() => null);
-  const billingOrgId = process.env.ZOHO_BILLING_ORG_ID;
+  const cfg = resolveServiceConfig(repo, 'ZOHO_BILLING');
+  const token = await refreshZohoOAuthToken('billing', cfg.accessToken, cfg.refreshToken, cfg).catch(() => null);
+  const billingOrgId = cfg.orgId;
 
   if (token && billingOrgId) {
     try {
-      const endpoints = getDcEndpoints();
+      const endpoints = getDcEndpoints(cfg.dc);
       const resp = await zohoFetchWithBackoff(`${endpoints.billing}/subscriptions`, {
         method: 'POST',
         headers: {

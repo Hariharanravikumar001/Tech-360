@@ -182,16 +182,16 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath, o
         </section>
       )}
 
-      {/* /integrations — Zoho Ecosystem Source-of-Truth Matrix */}
+      {/* /integrations — External Connectors & Integrations */}
       {currentPath === '/integrations' && (
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-8">
           <div className="space-y-3 max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Zoho Ecosystem</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">TechCare 360 Connectors</span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900">
-              System-of-Truth Responsibilities Across Zoho Products
+              Platform Integrations &amp; External Connectors
             </h1>
             <p className="text-base text-slate-600">
-              All external API calls execute server-side inside Catalyst Node.js functions using OAuth 2.0, DC routing (.in default), bounded retries, and idempotency keys. Live connection statuses appear strictly inside the authenticated Admin Integration Console.
+              TechCare 360 runs autonomously on Zoho Catalyst cloud infrastructure and optionally connects to external Zoho business applications when an administrator supplies OAuth credentials inside the Integrations console.
             </p>
           </div>
 
@@ -200,7 +200,7 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath, o
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
                   <tr>
-                    <th className="py-3 px-4">Zoho Product</th>
+                    <th className="py-3 px-4">Connector</th>
                     <th className="py-3 px-4">Layer</th>
                     <th className="py-3 px-4">Authoritative Responsibility</th>
                     <th className="py-3 px-4">Adapter Scope</th>

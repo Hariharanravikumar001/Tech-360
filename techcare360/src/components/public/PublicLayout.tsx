@@ -11,7 +11,7 @@ interface Props {
 const PUBLIC_NAV_LINKS = [
   { label: 'Overview', path: '/' },
   { label: 'Platform Tour', path: '/platform' },
-  { label: 'Zoho Ecosystem', path: '/integrations' },
+  { label: 'Integrations', path: '/integrations' },
   { label: 'INR Pricing', path: '/pricing' },
   { label: 'Security', path: '/security' },
   { label: 'Docs & Status', path: '/docs' },
@@ -21,7 +21,7 @@ const PUBLIC_NAV_LINKS = [
 const PUBLIC_SEARCH_INDEX = [
   { title: 'TechCare 360 Enterprise Overview', path: '/', category: 'Overview' },
   { title: 'Interactive Platform & Support Lifecycle Tour', path: '/platform', category: 'Platform' },
-  { title: 'Zoho Ecosystem Architecture & Source-of-Truth Matrix', path: '/integrations', category: 'Integrations' },
+  { title: 'System Integrations & External Connectors', path: '/integrations', category: 'Integrations' },
   { title: 'INR Subscription Plans & GST Billing', path: '/pricing', category: 'Pricing (INR)' },
   { title: 'Security, 8-Role RBAC & Tenant Data Isolation', path: '/security', category: 'Security' },
   { title: 'API Reference, Database Schema, FAQs & Live Status', path: '/docs', category: 'Docs & Status' },
@@ -145,12 +145,12 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       <footer className="bg-slate-950 text-slate-300 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
           <div className="lg:col-span-2 space-y-3">
-            <BrandLogo size="sm" subtitle="TechCare 360 Enterprise" invertText />
+            <BrandLogo size="sm" subtitle="TechCare 360" invertText />
             <p className="text-slate-400 max-w-md leading-relaxed">
-              Unified Customer Support, IT Service Management, Technical Diagnostics, and INR Subscription Operations built on Zoho Catalyst and integrated across the Zoho ecosystem.
+              Independent SaaS platform by TechCare 360 for multi-tenant Customer Support, IT Service Management, Technical Diagnostics, and INR Subscription Operations — powered by Catalyst cloud runtime and optional third-party Zoho connectors.
             </p>
             <div className="inline-flex items-center gap-1.5 text-cyan-400 font-semibold">
-              <ShieldCheck className="w-4 h-4" /> 8-Role RBAC · Multi-Tenant Isolation · Integer-Paise INR &amp; GST Ready
+              <ShieldCheck className="w-4 h-4" /> TechCare 360 · 8-Role RBAC · Tenant Isolation · Integer-Paise INR &amp; GST
             </div>
           </div>
 
@@ -159,7 +159,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
             {[
               ['Overview', '/'],
               ['Platform Tour', '/platform'],
-              ['Zoho Ecosystem', '/integrations'],
+              ['Integrations', '/integrations'],
               ['INR Pricing Plans', '/pricing']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">

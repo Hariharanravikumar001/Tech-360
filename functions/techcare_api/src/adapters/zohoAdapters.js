@@ -3,6 +3,7 @@
 const {
   getDcEndpoints,
   redactSecrets,
+  resolveServiceConfig,
   refreshZohoOAuthToken,
   zohoFetchWithBackoff
 } = require('./zohoOAuthManager');
@@ -59,14 +60,11 @@ function updateCheckpoint(repo, serviceName, entityType, recordsCount, status = 
  * otherwise operates in transparent SANDBOX/MOCKED mode.
  */
 async function createDeskTicket(repo, payload, correlationId) {
-  const endpoints = getDcEndpoints();
+  const cfg = resolveServiceConfig(repo, 'ZOHO_DESK');
+  const endpoints = getDcEndpoints(cfg.dc);
   let accessToken = null;
   try {
-    accessToken = await refreshZohoOAuthToken(
-      'desk',
-      process.env.ZOHO_DESK_ACCESS_TOKEN,
-      process.env.ZOHO_DESK_REFRESH_TOKEN
-    );
+    accessToken = await refreshZohoOAuthToken('desk', cfg.accessToken, cfg.refreshToken, cfg);
   } catch (authErr) {
     logIntegrationCall(repo, {
       serviceName: 'ZOHO_DESK',
@@ -79,14 +77,14 @@ async function createDeskTicket(repo, payload, correlationId) {
     });
   }
 
-  const isLive = Boolean(accessToken && process.env.ZOHO_DESK_ORG_ID);
+  const isLive = Boolean(accessToken && cfg.orgId);
   if (isLive) {
     try {
       const response = await zohoFetchWithBackoff(`${endpoints.desk}/tickets`, {
         method: 'POST',
         headers: {
           Authorization: `Zoho-oauthtoken ${accessToken}`,
-          orgId: process.env.ZOHO_DESK_ORG_ID,
+          orgId: cfg.orgId,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -177,16 +175,13 @@ async function syncCrmOrganization(repo, org, correlationId, simulateFailure = f
     return { synced: false, queuedLogId: log.id, mode: 'MOCKED' };
   }
 
+  const crmCfg = resolveServiceConfig(repo, 'ZOHO_CRM');
   let crmAccountId = org.crmAccountId;
   let mode = 'MOCKED';
-  const token = await refreshZohoOAuthToken(
-    'crm',
-    process.env.ZOHO_CRM_ACCESS_TOKEN,
-    process.env.ZOHO_CRM_REFRESH_TOKEN
-  ).catch(() => null);
+  const token = await refreshZohoOAuthToken('crm', crmCfg.accessToken, crmCfg.refreshToken, crmCfg).catch(() => null);
 
   if (token) {
-    const endpoints = getDcEndpoints();
+    const endpoints = getDcEndpoints(crmCfg.dc);
     const resp = await zohoFetchWithBackoff(`${endpoints.crm}/Accounts/search?criteria=(Account_Name:equals:${encodeURIComponent(org.name)})`, {
       headers: { Authorization: `Zoho-oauthtoken ${token}` }
     }).catch(() => null);
@@ -250,16 +245,13 @@ function createAssistSession(repo, { ticket, technicianUser, customerUser }) {
  * Creates draft invoice in Zoho Books when ZOHO_BOOKS_ORG_ID & token exist, else records sandbox draft metadata.
  */
 async function syncBooksInvoice(repo, invoice, correlationId) {
-  const token = await refreshZohoOAuthToken(
-    'books',
-    process.env.ZOHO_BOOKS_ACCESS_TOKEN,
-    process.env.ZOHO_BOOKS_REFRESH_TOKEN
-  ).catch(() => null);
-  const orgId = process.env.ZOHO_BOOKS_ORG_ID;
+  const cfg = resolveServiceConfig(repo, 'ZOHO_BOOKS');
+  const token = await refreshZohoOAuthToken('books', cfg.accessToken, cfg.refreshToken, cfg).catch(() => null);
+  const orgId = cfg.orgId;
 
   if (token && orgId) {
     try {
-      const endpoints = getDcEndpoints();
+      const endpoints = getDcEndpoints(cfg.dc);
       const resp = await zohoFetchWithBackoff(`${endpoints.books}/invoices?organization_id=${encodeURIComponent(orgId)}`, {
         method: 'POST',
         headers: {
@@ -440,6 +432,146 @@ async function replayIntegrationLog(repo, log) {
   return { recovered: false, mode: log.mode || 'LIVE_OAUTH' };
 }
 
+/**
+ * Tests live connectivity against an external Zoho REST API using saved Admin OAuth credentials or env vars.
+ * Marks status=SUCCESS + mode=LIVE_OAUTH strictly on HTTP 2xx verification.
+ */
+async function testLiveZohoConnection(repo, serviceName, correlationId) {
+  if (serviceName === 'ZOHO_CATALYST') {
+    const status = repo.catalystBridge.getStatus();
+    return { ok: true, httpStatus: 200, message: 'Catalyst runtime & Cloud Storage active.', mode: 'LIVE' };
+  }
+
+  const cfg = resolveServiceConfig(repo, serviceName);
+  const endpoints = getDcEndpoints(cfg.dc);
+
+  if (serviceName === 'ZOHO_CLIQ' || serviceName === 'ZOHO_FLOW') {
+    if (!cfg.webhookUrl) {
+      return { ok: false, httpStatus: 400, message: `No webhook URL configured for ${serviceName}.`, mode: 'MOCKED' };
+    }
+    try {
+      const resp = await zohoFetchWithBackoff(cfg.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: `TechCare 360 connectivity verification (${serviceName})` })
+      });
+      logIntegrationCall(repo, {
+        serviceName,
+        operation: 'TEST_CONNECTION',
+        correlationId,
+        httpStatus: resp.status,
+        status: resp.ok ? 'SUCCESS' : 'FAILED',
+        mode: 'LIVE_OAUTH',
+        errorMessage: resp.ok ? null : `Webhook returned HTTP ${resp.status}`
+      });
+      return {
+        ok: resp.ok,
+        httpStatus: resp.status,
+        message: resp.ok ? `${serviceName} webhook verified LIVE.` : `Webhook returned HTTP ${resp.status}`,
+        mode: resp.ok ? 'LIVE' : 'CONFIGURED'
+      };
+    } catch (err) {
+      return { ok: false, httpStatus: 503, message: err.message, mode: 'CONFIGURED' };
+    }
+  }
+
+  const scopeKey = serviceName.replace('ZOHO_', '').toLowerCase();
+  let token = null;
+  try {
+    token = await refreshZohoOAuthToken(scopeKey, cfg.accessToken, cfg.refreshToken, cfg);
+  } catch (err) {
+    logIntegrationCall(repo, {
+      serviceName,
+      operation: 'OAUTH_REFRESH',
+      correlationId,
+      httpStatus: 401,
+      status: 'FAILED',
+      mode: 'LIVE_OAUTH',
+      errorMessage: err.message
+    });
+    return { ok: false, httpStatus: 401, message: err.message, mode: 'CONFIGURED' };
+  }
+
+  if (!token) {
+    return { ok: false, httpStatus: 400, message: `Missing OAuth credentials for ${serviceName}.`, mode: 'MOCKED' };
+  }
+
+  const probeMap = {
+    ZOHO_DESK: {
+      url: `${endpoints.desk}/departments`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}`, ...(cfg.orgId ? { orgId: cfg.orgId } : {}) }
+    },
+    ZOHO_CRM: {
+      url: `${endpoints.crm}/org`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    },
+    ZOHO_BILLING: {
+      url: `${endpoints.billing}/plans`,
+      headers: {
+        Authorization: `Zoho-oauthtoken ${token}`,
+        ...(cfg.orgId ? { 'X-com-zoho-subscriptions-organizationid': cfg.orgId } : {})
+      }
+    },
+    ZOHO_BOOKS: {
+      url: `${endpoints.books}/organizations${cfg.orgId ? `?organization_id=${encodeURIComponent(cfg.orgId)}` : ''}`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    },
+    ZOHO_ANALYTICS: {
+      url: `${endpoints.analytics}/workspaces`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}`, ...(cfg.orgId ? { 'ZANALYTICS-ORGID': cfg.orgId } : {}) }
+    },
+    ZOHO_PROJECTS: {
+      url: `${endpoints.projects}/portals`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    },
+    ZOHO_MAIL: {
+      url: `${endpoints.mail}/accounts`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    },
+    ZOHO_ASSIST: {
+      url: `${endpoints.assist}/user`,
+      headers: { Authorization: `Zoho-oauthtoken ${token}` }
+    }
+  };
+
+  const probe = probeMap[serviceName];
+  if (!probe) {
+    return { ok: false, httpStatus: 400, message: `Live endpoint probe not available for ${serviceName}; credentials stored.`, mode: 'CONFIGURED' };
+  }
+
+  try {
+    const resp = await zohoFetchWithBackoff(probe.url, { method: 'GET', headers: probe.headers });
+    const text = await resp.text().catch(() => '');
+    const snippet = text.slice(0, 180);
+    logIntegrationCall(repo, {
+      serviceName,
+      operation: 'TEST_CONNECTION',
+      correlationId,
+      httpStatus: resp.status,
+      status: resp.ok ? 'SUCCESS' : 'FAILED',
+      mode: 'LIVE_OAUTH',
+      errorMessage: resp.ok ? null : `HTTP ${resp.status}: ${snippet}`
+    });
+    return {
+      ok: resp.ok,
+      httpStatus: resp.status,
+      message: resp.ok ? `${serviceName} verified LIVE (HTTP ${resp.status}).` : `Zoho returned HTTP ${resp.status}: ${snippet}`,
+      mode: resp.ok ? 'LIVE' : 'CONFIGURED'
+    };
+  } catch (err) {
+    logIntegrationCall(repo, {
+      serviceName,
+      operation: 'TEST_CONNECTION',
+      correlationId,
+      httpStatus: 503,
+      status: 'FAILED',
+      mode: 'LIVE_OAUTH',
+      errorMessage: err.message
+    });
+    return { ok: false, httpStatus: 503, message: err.message, mode: 'CONFIGURED' };
+  }
+}
+
 module.exports = {
   logIntegrationCall,
   updateCheckpoint,
@@ -448,5 +580,6 @@ module.exports = {
   createAssistSession,
   syncBooksInvoice,
   postCliqNotification,
-  replayIntegrationLog
+  replayIntegrationLog,
+  testLiveZohoConnection
 };

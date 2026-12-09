@@ -43,6 +43,16 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
   const [reportJobs, setReportJobs] = useState<CustomerReportJob[]>([]);
   const [catalystDb, setCatalystDb] = useState<CatalystDbStatus | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [configTarget, setConfigTarget] = useState<IntegrationServiceHealth | null>(null);
+  const [cfgDc, setCfgDc] = useState('in');
+  const [cfgOrgId, setCfgOrgId] = useState('');
+  const [cfgWorkspaceId, setCfgWorkspaceId] = useState('');
+  const [cfgPortalId, setCfgPortalId] = useState('');
+  const [cfgClientId, setCfgClientId] = useState('');
+  const [cfgClientSecret, setCfgClientSecret] = useState('');
+  const [cfgRefreshToken, setCfgRefreshToken] = useState('');
+  const [cfgAccessToken, setCfgAccessToken] = useState('');
+  const [cfgWebhookUrl, setCfgWebhookUrl] = useState('');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -276,11 +286,11 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
       <div className="space-y-6">
         {errorBanner}
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Activity className="w-5 h-5 text-blue-600" /> Zoho Ecosystem &amp; Catalyst Data Store Monitoring
+          <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <Activity className="w-5 h-5 text-blue-600" /> TechCare 360 Integrations &amp; Catalyst Cloud Storage
           </h1>
           <p className="text-xs text-slate-500">
-            Track OAuth / adapter health, Zoho Catalyst Data Store synchronization, and reprocess failed sync events
+            Configure external Zoho connectors server-side, run live OAuth API probes, and monitor Catalyst Data Store persistence
           </p>
         </div>
 
@@ -336,18 +346,124 @@ export const GovernanceAnalyticsPage: React.FC<{ section: 'reports' | 'integrati
                 </div>
                 <IntegrationStatusBadge status={svc.connectionStatus} />
               </div>
-              {svc.purpose && <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{svc.purpose}</p>}
+              {svc.purpose && <p className="text-slate-600 leading-relaxed">{svc.purpose}</p>}
               {svc.configurationHint && svc.connectionStatus !== 'LIVE' && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-lg">
-                  Config: {svc.configurationHint}
+                <p className="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-100">
+                  {svc.configurationHint}
                 </p>
               )}
-              <p className="text-[11px] text-slate-500">
-                Status: <strong>{svc.status}</strong> · {svc.pendingRetries} pending retries · {svc.failedCount} failed
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p className="text-[11px] text-slate-500">
+                  Status: <strong>{svc.status}</strong> · {svc.pendingRetries} retries · {svc.failedCount} failed
+                </p>
+                {currentUser?.roleKey === 'system_admin' && svc.serviceName !== 'ZOHO_CATALYST' && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfigTarget(svc);
+                        setCfgDc('in');
+                        setCfgOrgId('');
+                        setCfgWorkspaceId('');
+                        setCfgPortalId('');
+                        setCfgClientId('');
+                        setCfgClientSecret('');
+                        setCfgRefreshToken('');
+                        setCfgAccessToken('');
+                        setCfgWebhookUrl('');
+                      }}
+                      className="px-2 py-1 rounded border border-slate-300 text-[11px] font-semibold hover:bg-slate-100"
+                    >
+                      Configure
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setSyncMessage(null);
+                        setError(null);
+                        try {
+                          const res = await apiRequest<{ ok: boolean; httpStatus: number; message: string; mode: string }>(
+                            `/integrations/${svc.serviceName}/test`,
+                            { method: 'POST', body: JSON.stringify({}) }
+                          );
+                          setSyncMessage(`${svc.productLabel}: ${res.message} (Mode: ${res.mode})`);
+                          await loadSection();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Live connection probe failed.');
+                        }
+                      }}
+                      className="px-2 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700"
+                    >
+                      Test Live
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
+
+        {configTarget && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              try {
+                await apiRequest(`/integrations/${configTarget.serviceName}/configure`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    dc: cfgDc,
+                    orgId: cfgOrgId,
+                    workspaceId: cfgWorkspaceId,
+                    portalId: cfgPortalId,
+                    clientId: cfgClientId,
+                    clientSecret: cfgClientSecret,
+                    refreshToken: cfgRefreshToken,
+                    accessToken: cfgAccessToken,
+                    webhookUrl: cfgWebhookUrl
+                  })
+                });
+                setSyncMessage(`Saved server-side OAuth credentials for ${configTarget.productLabel}. Click "Test Live" to verify HTTP 2xx connection.`);
+                setConfigTarget(null);
+                await loadSection();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to save connector credentials.');
+              }
+            }}
+            className="bg-white border border-blue-200 rounded-xl p-5 space-y-3 text-xs shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Configure {configTarget.productLabel} ({configTarget.serviceName})
+              </h2>
+              <button type="button" onClick={() => setConfigTarget(null)} className="text-slate-500 hover:text-slate-900 font-semibold">
+                Cancel
+              </button>
+            </div>
+            <p className="text-slate-500">
+              Credentials are stored strictly server-side in Catalyst and never exposed back to client browsers.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select value={cfgDc} onChange={(e) => setCfgDc(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white">
+                <option value="in">India (.in)</option>
+                <option value="com">US (.com)</option>
+                <option value="eu">Europe (.eu)</option>
+                <option value="au">Australia (.com.au)</option>
+              </select>
+              <input value={cfgOrgId} onChange={(e) => setCfgOrgId(e.target.value)} placeholder="Zoho Org ID (Desk / Books / Billing)" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input value={cfgWorkspaceId} onChange={(e) => setCfgWorkspaceId(e.target.value)} placeholder="Analytics Workspace ID (if applicable)" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input value={cfgPortalId} onChange={(e) => setCfgPortalId(e.target.value)} placeholder="Projects Portal ID (if applicable)" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input value={cfgClientId} onChange={(e) => setCfgClientId(e.target.value)} placeholder="Zoho OAuth Client ID" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input type="password" value={cfgClientSecret} onChange={(e) => setCfgClientSecret(e.target.value)} placeholder="Zoho OAuth Client Secret" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input type="password" value={cfgRefreshToken} onChange={(e) => setCfgRefreshToken(e.target.value)} placeholder="OAuth Refresh Token" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input type="password" value={cfgAccessToken} onChange={(e) => setCfgAccessToken(e.target.value)} placeholder="Direct Access Token (optional)" className="px-3 py-2 rounded-lg border border-slate-300" />
+              <input value={cfgWebhookUrl} onChange={(e) => setCfgWebhookUrl(e.target.value)} placeholder="Webhook URL (Cliq / Flow)" className="px-3 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700">
+              Save Credentials Server-Side
+            </button>
+          </form>
+        )}
 
         {(checkpoints.length > 0 || wfExecs.length > 0) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">

@@ -488,18 +488,25 @@ class CatalystStoreBridge {
       return { synced: 0, tables: [], cacheSaved: Boolean(cacheResult.saved) };
     }
 
-    const tasks = [];
+    const rowSpecs = [];
     for (const [tableName, schema] of Object.entries(DATASTORE_SCHEMAS)) {
       if (!this.availableTables.has(tableName)) continue;
       const records = Array.isArray(state[schema.stateKey]) ? state[schema.stateKey] : [];
       for (const record of records) {
         const uniqueVal = record[schema.uniqueField] || record.id || null;
-        tasks.push(this.syncRow(catalystApp, tableName, record, uniqueVal));
+        rowSpecs.push({ tableName, record, uniqueVal });
       }
     }
 
-    const results = await Promise.all(tasks);
-    const synced = results.filter((r) => r.synced).length;
+    let synced = 0;
+    const batchSize = 2;
+    for (let i = 0; i < rowSpecs.length; i += batchSize) {
+      const slice = rowSpecs.slice(i, i + batchSize);
+      const batchRes = await Promise.all(
+        slice.map((item) => this.syncRow(catalystApp, item.tableName, item.record, item.uniqueVal))
+      );
+      synced += batchRes.filter((r) => r.synced).length;
+    }
     return { synced, tables, cacheSaved: Boolean(cacheResult.saved) };
   }
 
