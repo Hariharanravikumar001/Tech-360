@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { EnterpriseOpsPage } from './pages/EnterpriseOpsPage';
+import { calculateGstFromPaise, formatINRFromPaise, rupeesToPaise } from './utils/currency';
 
 jest.mock('./context/AuthContext', () => ({
   useAuth: jest.fn(),
@@ -98,5 +99,21 @@ describe('TechCare 360 Frontend Security & RBAC UI', () => {
     await waitFor(() => expect(screen.getByText('Auto-Escalate SEV1')).toBeInTheDocument());
     expect(screen.queryByText(/Add Automation Rule/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Active' })).not.toBeInTheDocument();
+  });
+
+  test('Currency utility formats INR in en-IN with two decimals and splits GST cleanly', () => {
+    expect(rupeesToPaise(125000)).toBe(12500000);
+    expect(formatINRFromPaise(12500000)).toBe('₹1,25,000.00');
+
+    const intra = calculateGstFromPaise({
+      subtotalPaise: 1000000,
+      taxRatePercent: 18,
+      billingState: 'Tamil Nadu',
+      supplierState: 'Tamil Nadu'
+    });
+    expect(intra.supplyType).toBe('INTRA_STATE');
+    expect(intra.cgstPaise).toBe(90000);
+    expect(intra.sgstPaise).toBe(90000);
+    expect(intra.totalPaise).toBe(1180000);
   });
 });

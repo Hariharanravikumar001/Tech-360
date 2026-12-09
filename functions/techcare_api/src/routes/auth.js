@@ -398,6 +398,49 @@ function createAuthRouter(repo) {
     }
 
     if (createdOrg) {
+      const requestedPlanCode = String((req.body && req.body.selectedPlanCode) || 'STARTER_FREE').toUpperCase();
+      const chosenPlan =
+        (repo.getCollection('subscriptionPlans') || []).find((p) => p.planCode === requestedPlanCode && p.isActive) ||
+        (repo.getCollection('subscriptionPlans') || [])[0];
+      if (chosenPlan) {
+        const subCycle = req.body && req.body.billingCycle === 'annual' ? 'annual' : 'monthly';
+        const subAmountPaise = subCycle === 'annual' ? chosenPlan.annualPricePaise : chosenPlan.monthlyPricePaise;
+        const newSub = {
+          id: `sub-${createdOrg.id}`,
+          organizationId: createdOrg.id,
+          organizationName: createdOrg.name,
+          planCode: chosenPlan.planCode,
+          planName: chosenPlan.name,
+          billingCycle: subCycle,
+          status: subAmountPaise > 0 && chosenPlan.trialDays > 0 ? 'Trialing' : 'Active',
+          amountPaise: subAmountPaise,
+          taxPaise: Math.round((subAmountPaise * 18) / 100),
+          totalPaise: subAmountPaise + Math.round((subAmountPaise * 18) / 100),
+          currency: 'INR',
+          gstin: '',
+          billingState: 'Tamil Nadu',
+          billingAddress: '',
+          zohoBillingSubscriptionId: `ZB-SUB-${Date.now()}`,
+          trialEndsAt: chosenPlan.trialDays > 0 ? new Date(Date.now() + chosenPlan.trialDays * 86400000).toISOString() : null,
+          currentPeriodStart: new Date().toISOString(),
+          currentPeriodEnd: new Date(Date.now() + (subCycle === 'annual' ? 365 : 30) * 86400000).toISOString(),
+          gracePeriodEndsAt: null,
+          autoRenew: subAmountPaise > 0,
+          lastPaymentStatus: subAmountPaise === 0 ? 'Free Tier' : 'Trial',
+          updatedAt: new Date().toISOString()
+        };
+        repo.getCollection('subscriptionMappings').push(newSub);
+        repo.getCollection('usageCounters').push({
+          id: `usg-${createdOrg.id}`,
+          organizationId: createdOrg.id,
+          periodKey: new Date().toISOString().slice(0, 7),
+          ticketsCreated: 0,
+          activeUsers: 1,
+          activeAgents: 0,
+          storageUsedMb: 0,
+          apiCallsToday: 0
+        });
+      }
       await repo.persist({
         table: 'organizations',
         uniqueKey: createdOrg.orgCode,
@@ -539,6 +582,11 @@ function createAuthRouter(repo) {
   });
 
   router.post('/logout', requireAuth, (req, res) => {
+    if (req.authPayload && req.authPayload.jti) {
+      const revoked = repo.state.revokedTokens || (repo.state.revokedTokens = {});
+      revoked[req.authPayload.jti] = req.authPayload.exp || Date.now() + 24 * 60 * 60 * 1000;
+      repo.persist();
+    }
     recordAudit(repo, {
       actorUser: req.authUser,
       action: 'USER_LOGOUT',
@@ -575,8 +623,8 @@ function createAuthRouter(repo) {
         deliveryMode: zohoMailLive ? 'ZOHO_MAIL_LIVE' : 'SANDBOX_MODE',
         message: zohoMailLive
           ? `Verification link dispatched to ${user.email}.`
-          : `Zoho Mail is running in sandbox mode. Use verification token for local confirmation.`,
-        ...(process.env.NODE_ENV !== 'production' || !zohoMailLive ? { sandboxVerificationToken: token } : {})
+          : `Zoho Mail is running in sandbox mode. Verification queued.`,
+        ...(process.env.NODE_ENV !== 'production' ? { sandboxVerificationToken: token } : {})
       },
       meta: { correlationId: req.correlationId }
     });
@@ -645,7 +693,7 @@ function createAuthRouter(repo) {
         expiresAt: Date.now() + 20 * 60 * 1000
       };
       repo.persist();
-      if (process.env.NODE_ENV !== 'production' || !zohoMailLive) {
+      if (process.env.NODE_ENV !== 'production') {
         sandboxRecoveryToken = resetToken;
       }
       recordAudit(repo, {

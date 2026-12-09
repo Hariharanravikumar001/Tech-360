@@ -15,6 +15,7 @@ const { createOperationsRouter } = require('./routes/operations');
 const { createGovernanceRouter } = require('./routes/governance');
 const { createEnterpriseRouter } = require('./routes/enterprise');
 const { createOperationsSuiteRouter } = require('./routes/operationsSuite');
+const { createSubscriptionsRouter } = require('./routes/subscriptions');
 
 function createApp(options = {}) {
   const repo = options.repo || new TechCareRepository({ persistPath: options.persistPath });
@@ -73,6 +74,7 @@ function createApp(options = {}) {
   apiRouter.use('/', createGovernanceRouter(repo));
   apiRouter.use('/', createEnterpriseRouter(repo));
   apiRouter.use('/', createOperationsSuiteRouter(repo));
+  apiRouter.use('/', createSubscriptionsRouter(repo));
 
   // Support both direct `/api/v1/*` and Catalyst `/server/techcare_api/api/v1/*` paths
   app.use('/api/v1', apiRouter);

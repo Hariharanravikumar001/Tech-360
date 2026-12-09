@@ -39,6 +39,7 @@ function attachAuth(repo) {
       }
 
       let resolvedUser = null;
+      let resolvedPayload = null;
       const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length).trim() : '';
       const sessionToken = customTokenHeader ? String(customTokenHeader).trim() : bearerToken;
 
@@ -47,8 +48,10 @@ function attachAuth(repo) {
           resolvedUser = repo.findUserById(sessionToken.slice('demo:'.length).trim());
         } else {
           const payload = verifySessionToken(sessionToken);
-          if (payload && payload.sub) {
+          const revoked = repo.state.revokedTokens || {};
+          if (payload && payload.sub && !(payload.jti && revoked[payload.jti])) {
             resolvedUser = repo.findUserById(payload.sub);
+            resolvedPayload = payload;
           }
         }
       } else if (allowDemoHeader && demoHeaderUserId) {
@@ -64,7 +67,9 @@ function attachAuth(repo) {
         }
       }
 
+      req.appRepo = repo;
       req.catalystApp = catalystApp;
+      req.authPayload = resolvedPayload;
       req.authUser = resolvedUser && resolvedUser.status === 'Active' ? sanitizeUser(resolvedUser) : null;
       next();
     } catch (err) {

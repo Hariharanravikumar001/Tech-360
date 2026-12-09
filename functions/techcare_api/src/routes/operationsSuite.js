@@ -7,6 +7,7 @@ const { recordAudit, notifyUser } = require('../services/auditService');
 const { createDeskTicket, syncBooksInvoice, postCliqNotification, logIntegrationCall } = require('../adapters/zohoAdapters');
 const { evaluateTicketSlaStatus } = require('../services/slaEngine');
 const { rankTechniciansForTicket } = require('../services/assignmentEngine');
+const { rupeesToPaise, calculateGstFromPaise } = require('../utils/currency');
 
 function computeExplainableHealth(repo, org) {
   const tickets = repo.getCollection('tickets').filter((t) => t.organizationId === org.id);
@@ -320,12 +321,35 @@ function createOperationsSuiteRouter(repo) {
     requireAuth,
     requireRoles(ROLES.FINANCE_EXEC, ROLES.SYSTEM_ADMIN),
     (req, res) => {
-      const { organizationId, ticketId = null, description, amount, currency = 'INR', dueDate = '2026-12-31' } = req.body || {};
+      const { organizationId, ticketId = null, description, amount, amountPaise = null, currency = 'INR', dueDate = '2026-12-31' } = req.body || {};
       const org = repo.findOrganizationById(organizationId);
-      if (!org || !description || !Number(amount)) {
-        return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Valid organizationId, description, and positive amount are required.' } });
+      const subtotalPaise = amountPaise !== null && Number(amountPaise) > 0 ? Math.round(Number(amountPaise)) : rupeesToPaise(amount);
+      if (!org || !description || subtotalPaise <= 0) {
+        return res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Valid organizationId, description, and positive INR amount are required.' } });
       }
       const list = repo.getCollection('serviceInvoices');
+      const duplicate = list.find(
+        (inv) =>
+          inv.organizationId === org.id &&
+          inv.status !== 'Voided' &&
+          inv.description.toLowerCase() === String(description).trim().toLowerCase() &&
+          (ticketId ? inv.ticketId === ticketId : true)
+      );
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          error: { code: 'DUPLICATE_INVOICE', message: `Duplicate service invoice blocked (${duplicate.invoiceNumber} already exists).` }
+        });
+      }
+
+      const activeGst = (repo.getCollection('gstConfigs') || []).find((g) => g.isActive) || { ratePercent: 18, homeState: 'Tamil Nadu' };
+      const gst = calculateGstFromPaise({
+        subtotalPaise,
+        taxRatePercent: activeGst.ratePercent,
+        billingState: org.billingState || 'Tamil Nadu',
+        supplierState: activeGst.homeState
+      });
+
       const invoice = {
         id: `inv-${Date.now()}`,
         invoiceNumber: `INV-TC-2026-${String(101 + list.length).padStart(4, '0')}`,
@@ -334,9 +358,15 @@ function createOperationsSuiteRouter(repo) {
         organizationName: org.name,
         ticketId,
         description: String(description).trim(),
-        lineItems: [{ name: String(description).trim(), qty: 1, rate: Number(amount) }],
-        currency,
-        amount: Number(amount),
+        lineItems: [{ name: String(description).trim(), qty: 1, rate: gst.totalPaise / 100 }],
+        currency: 'INR',
+        amount: gst.totalPaise / 100,
+        subtotalPaise: gst.subtotalPaise,
+        taxPaise: gst.taxPaise,
+        totalPaise: gst.totalPaise,
+        gstin: org.gstin || '',
+        billingState: org.billingState || activeGst.homeState,
+        sourceSystem: 'ZOHO_BOOKS',
         status: 'Draft',
         isCustomerVisible: false,
         approvedByUserId: null,
@@ -351,7 +381,7 @@ function createOperationsSuiteRouter(repo) {
         action: 'SERVICE_INVOICE_DRAFTED',
         entityType: 'INVOICE',
         entityId: invoice.invoiceNumber,
-        details: `Created draft invoice ${invoice.invoiceNumber} (${currency} ${amount}) for ${org.name}`
+        details: `Created draft invoice ${invoice.invoiceNumber} (${currency} ${invoice.amount}) for ${org.name}`
       });
       return res.status(201).json({ success: true, data: invoice, meta: { correlationId: req.correlationId } });
     }

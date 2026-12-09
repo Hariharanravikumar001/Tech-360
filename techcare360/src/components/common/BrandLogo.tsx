@@ -70,7 +70,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <span className="leading-none">
           <span
             className={`block text-sm sm:text-base font-extrabold tracking-tight ${
-              invertText ? 'text-white' : 'text-slate-900 dark:text-white'
+              invertText ? 'text-white' : 'text-slate-900'
             }`}
           >
             TechCare 360
@@ -78,7 +78,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           {subtitle && (
             <span
               className={`block text-[10px] font-semibold uppercase tracking-wide mt-0.5 ${
-                invertText ? 'text-cyan-300' : 'text-blue-600 dark:text-cyan-400'
+                invertText ? 'text-cyan-300' : 'text-blue-600'
               }`}
             >
               {subtitle}

@@ -3,6 +3,7 @@
 const express = require('express');
 const { ROLES } = require('../config/constants');
 const { requireAuth, requireRoles, assertOrgAccess } = require('../middleware/auth');
+const { requireActiveEntitlement, incrementUsageCounter } = require('../middleware/entitlements');
 const { resolveSlaPolicy, computeSlaDeadlines, evaluateTicketSlaStatus } = require('../services/slaEngine');
 const { rankTechniciansForTicket } = require('../services/assignmentEngine');
 const { suggestKnowledgeAndKedb, findSimilarTickets, buildAdvisoryAiInsights } = require('../services/intelligenceService');
@@ -68,7 +69,7 @@ function createTicketsRouter(repo) {
     });
   });
 
-  router.post('/', requireAuth, async (req, res, next) => {
+  router.post('/', requireAuth, requireActiveEntitlement('tickets'), async (req, res, next) => {
     try {
       if (req.authUser.roleKey === ROLES.MANAGEMENT) {
         return res.status(403).json({
@@ -86,7 +87,8 @@ function createTicketsRouter(repo) {
         priority = 'Medium',
         channel = 'Web Portal',
         autoAssign = true,
-        simulateCrmFailure = false
+        simulateCrmFailure = false,
+        attachments = []
       } = req.body || {};
 
       if (!subject || !description) {
@@ -195,6 +197,7 @@ function createTicketsRouter(repo) {
         breached: false,
         breachReason: null,
         reopenCount: 0,
+        attachments: Array.isArray(attachments) ? attachments : [],
         comments: [],
         timeline: [
           {
@@ -217,6 +220,7 @@ function createTicketsRouter(repo) {
       };
 
       repo.getCollection('tickets').unshift(newTicket);
+      incrementUsageCounter(repo, targetOrgId, 'ticketsCreated', 1);
       await repo.persist({
         table: 'sla_tracking',
         uniqueKey: newTicket.ticketNumber,

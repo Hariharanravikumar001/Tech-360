@@ -6,6 +6,7 @@ import { AdvisoryAiInsights, TechnicianWorkload, Ticket } from '../../types/tech
 import { apiRequest } from '../../services/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { PriorityPill, SlaCountdownBadge, StatusBadge } from '../common/Badges';
+import { useToast } from '../common/MotionPrimitives';
 
 interface Props {
   ticketId: string | null;
@@ -15,6 +16,7 @@ interface Props {
 
 export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdated }) => {
   const { currentUser } = useAuth();
+  const { pushToast } = useToast();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [aiInsights, setAiInsights] = useState<AdvisoryAiInsights | null>(null);
   const [technicians, setTechnicians] = useState<TechnicianWorkload[]>([]);
@@ -24,17 +26,24 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
   const [csatRating, setCsatRating] = useState(5);
   const [csatNote, setCsatNote] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadTicket = async (id: string) => {
-    const res = await apiRequest<{ ticket: Ticket; aiInsights: AdvisoryAiInsights | null }>(`/tickets/${id}`);
-    setTicket(res.ticket);
-    setAiInsights(res.aiInsights);
+    try {
+      setActionError(null);
+      const res = await apiRequest<{ ticket: Ticket; aiInsights: AdvisoryAiInsights | null }>(`/tickets/${id}`);
+      setTicket(res.ticket);
+      setAiInsights(res.aiInsights);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to load ticket details.');
+    }
   };
 
   useEffect(() => {
     if (!ticketId) return;
     setFeedbackMsg(null);
-    loadTicket(ticketId).catch(() => {});
+    setActionError(null);
+    loadTicket(ticketId);
     if (currentUser && ['system_admin', 'support_team_lead'].includes(currentUser.roleKey)) {
       apiRequest<TechnicianWorkload[]>('/technicians/workload')
         .then(setTechnicians)
@@ -47,77 +56,101 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
   const isStaff = currentUser && !['customer', 'read_only_manager', 'finance_exec'].includes(currentUser.roleKey);
   const canManage = currentUser && ['system_admin', 'support_team_lead'].includes(currentUser.roleKey);
 
-  const handleStatusChange = async (nextStatus: string) => {
-    await apiRequest(`/tickets/${ticket.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: nextStatus })
-    });
-    await loadTicket(ticket.id);
-    onUpdated();
+  const runMutation = async (fn: () => Promise<void>, fallbackError: string) => {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : fallbackError;
+      setActionError(msg);
+      pushToast(msg, 'error');
+    }
   };
 
-  const handleComment = async (e: React.FormEvent) => {
+  const handleStatusChange = (nextStatus: string) =>
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus })
+      });
+      await loadTicket(ticket.id);
+      pushToast(`Ticket marked ${nextStatus}.`, 'success');
+      onUpdated();
+    }, 'Failed to update ticket status.');
+
+  const handleComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentBody.trim()) return;
-    await apiRequest(`/tickets/${ticket.id}/comments`, {
-      method: 'POST',
-      body: JSON.stringify({ body: commentBody, isInternal })
-    });
-    setCommentBody('');
-    await loadTicket(ticket.id);
-    onUpdated();
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ body: commentBody, isInternal })
+      });
+      setCommentBody('');
+      await loadTicket(ticket.id);
+      pushToast(isInternal ? 'Internal note saved.' : 'Reply dispatched.', 'success');
+      onUpdated();
+    }, 'Failed to post comment.');
   };
 
-  const handleAssign = async (techUserId: string) => {
-    await apiRequest(`/tickets/${ticket.id}/assign`, {
-      method: 'POST',
-      body: JSON.stringify({ technicianUserId: techUserId, overrideReason: 'Manual assignment from ticket drawer' })
-    });
-    await loadTicket(ticket.id);
-    onUpdated();
-  };
+  const handleAssign = (techUserId: string) =>
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}/assign`, {
+        method: 'POST',
+        body: JSON.stringify({ technicianUserId: techUserId, overrideReason: 'Manual assignment from ticket drawer' })
+      });
+      await loadTicket(ticket.id);
+      pushToast('Ticket technician updated.', 'success');
+      onUpdated();
+    }, 'Failed to reassign ticket.');
 
-  const handleEscalate = async () => {
+  const handleEscalate = () => {
     if (!escalateReason.trim()) return;
-    await apiRequest(`/tickets/${ticket.id}/escalate`, {
-      method: 'POST',
-      body: JSON.stringify({ reason: escalateReason, level: 2 })
-    });
-    setEscalateReason('');
-    setFeedbackMsg('Escalation submitted and Support Manager notified.');
-    await loadTicket(ticket.id);
-    onUpdated();
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}/escalate`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: escalateReason, level: 2 })
+      });
+      setEscalateReason('');
+      setFeedbackMsg('Escalation submitted and Support Team Lead notified.');
+      await loadTicket(ticket.id);
+      onUpdated();
+    }, 'Failed to escalate ticket.');
   };
 
-  const handleStartAssist = async () => {
-    await apiRequest('/remote-support/sessions', {
-      method: 'POST',
-      body: JSON.stringify({ ticketId: ticket.id })
-    });
-    setFeedbackMsg('Zoho Assist session invited — awaiting customer consent.');
-  };
+  const handleStartAssist = () =>
+    runMutation(async () => {
+      await apiRequest('/remote-support/sessions', {
+        method: 'POST',
+        body: JSON.stringify({ ticketId: ticket.id })
+      });
+      setFeedbackMsg('Zoho Assist session invited — awaiting explicit customer consent.');
+    }, 'Failed to request Zoho Assist session.');
 
-  const handleSubmitCsat = async () => {
-    await apiRequest(`/tickets/${ticket.id}/csat`, {
-      method: 'POST',
-      body: JSON.stringify({ rating: csatRating, comments: csatNote })
-    });
-    setFeedbackMsg(
-      csatRating <= 2
-        ? 'CSAT recorded. Low-rating follow-up alert created for Support Manager.'
-        : 'Thank you! CSAT feedback recorded.'
-    );
-    setCsatNote('');
-  };
+  const handleSubmitCsat = () =>
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}/csat`, {
+        method: 'POST',
+        body: JSON.stringify({ rating: csatRating, comments: csatNote })
+      });
+      setFeedbackMsg(
+        csatRating <= 2
+          ? 'CSAT recorded. Low-rating follow-up alert created for Support Team Lead.'
+          : 'Thank you! CSAT feedback recorded.'
+      );
+      setCsatNote('');
+    }, 'Failed to submit CSAT feedback.');
 
-  const handleReopen = async () => {
-    await apiRequest(`/tickets/${ticket.id}/reopen`, {
-      method: 'POST',
-      body: JSON.stringify({ reason: 'Issue persisted after verification' })
-    });
-    await loadTicket(ticket.id);
-    onUpdated();
-  };
+  const handleReopen = () =>
+    runMutation(async () => {
+      await apiRequest(`/tickets/${ticket.id}/reopen`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Issue persisted after verification' })
+      });
+      await loadTicket(ticket.id);
+      pushToast('Ticket reopened cleanly.', 'info');
+      onUpdated();
+    }, 'Failed to reopen ticket.');
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50">
@@ -144,8 +177,13 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
         </div>
 
         <div className="p-6 space-y-6 flex-1">
+          {actionError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+              {actionError}
+            </div>
+          )}
           {feedbackMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200">
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
               {feedbackMsg}
             </div>
           )}
@@ -202,19 +240,19 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
           )}
 
           {aiInsights && isStaff && (
-            <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2">
+            <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 dark:text-indigo-300">
-                  <Sparkles className="w-4 h-4" /> AI Advisory Insights (Human Review Required)
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                  <Sparkles className="w-4 h-4" /> Guided Triage &amp; KEDB Rules (Advisory)
                 </span>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300">
-                  Sentiment: {aiInsights.sentiment} · Suggested Priority: {aiInsights.recommendedPriority}
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white text-indigo-700">
+                  Urgency Rule: {aiInsights.sentiment} · Suggested Priority: {aiInsights.recommendedPriority}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300">{aiInsights.summary}</p>
+              <p className="text-xs text-slate-600">{aiInsights.summary}</p>
               {aiInsights.matchedKnownErrors.length > 0 && (
-                <div className="text-xs bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-indigo-100 dark:border-indigo-900">
-                  <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                <div className="text-xs bg-white p-2.5 rounded-lg border border-indigo-100">
+                  <span className="font-semibold text-indigo-700">
                     Matched {aiInsights.matchedKnownErrors[0].errorCode}:
                   </span>{' '}
                   {aiInsights.matchedKnownErrors[0].workaround}
@@ -226,9 +264,9 @@ export const TicketDetailDrawer: React.FC<Props> = ({ ticketId, onClose, onUpdat
                   setIsInternal(false);
                   setCommentBody(aiInsights.suggestedResponseDraft);
                 }}
-                className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
+                className="text-xs font-semibold text-indigo-700 hover:underline"
               >
-                Insert AI Response Draft into Reply Box →
+                Insert Guided Response Template into Reply Box →
               </button>
             </div>
           )}

@@ -4,7 +4,7 @@ const express = require('express');
 const { ROLES, INTERNAL_ROLES } = require('../config/constants');
 const { requireAuth, requireRoles } = require('../middleware/auth');
 const { evaluateTicketSlaStatus } = require('../services/slaEngine');
-const { logIntegrationCall } = require('../adapters/zohoAdapters');
+const { logIntegrationCall, replayIntegrationLog } = require('../adapters/zohoAdapters');
 const { buildIntegrationCatalog } = require('../adapters/zohoOAuthManager');
 const { recordAudit } = require('../services/auditService');
 
@@ -49,6 +49,17 @@ function createGovernanceRouter(repo) {
 
     const slaCompliance = total > 0 ? Math.round(((total - breached) / total) * 100) : 100;
 
+    const activeSubs = (repo.getCollection('subscriptionMappings') || []).filter(
+      (s) => s.status === 'Active' || s.status === 'Trialing'
+    );
+    const mrrPaise = activeSubs.reduce((sum, s) => {
+      const m = s.billingCycle === 'annual' ? Math.round((s.amountPaise || 0) / 12) : Number(s.amountPaise || 0);
+      return sum + m;
+    }, 0);
+    const approvedServicePaise = (repo.getCollection('serviceInvoices') || [])
+      .filter((i) => i.status !== 'Draft' && i.status !== 'Voided')
+      .reduce((sum, i) => sum + (i.totalPaise ?? Math.round((Number(i.amount) || 0) * 100)), 0);
+
     const byCategory = tickets.reduce((acc, t) => {
       acc[t.category] = (acc[t.category] || 0) + 1;
       return acc;
@@ -77,7 +88,10 @@ function createGovernanceRouter(repo) {
           csatScore: avgCsat,
           reopenRatePercent: total > 0 ? Math.round((reopened / total) * 100) : 0,
           escalationRatePercent: total > 0 ? Math.round((escalations.length / total) * 100) : 0,
-          activeIncidents: incidents.filter((i) => i.status !== 'Resolved').length
+          activeIncidents: incidents.filter((i) => i.status !== 'Resolved').length,
+          mrrPaise,
+          approvedServicePaise,
+          activeSubscribers: activeSubs.length
         },
         byCategory,
         byPriority,
@@ -224,7 +238,7 @@ function createGovernanceRouter(repo) {
     });
   });
 
-  router.post('/integrations/logs/:logId/retry', requireAuth, requireRoles(ROLES.SUPER_ADMIN), (req, res) => {
+  router.post('/integrations/logs/:logId/retry', requireAuth, requireRoles(ROLES.SUPER_ADMIN), async (req, res) => {
     const logs = repo.getCollection('integrationLogs');
     const log = logs.find((l) => l.id === req.params.logId);
     if (!log) {
@@ -233,23 +247,20 @@ function createGovernanceRouter(repo) {
         error: { code: 'RESOURCE_NOT_FOUND', message: 'Integration log not found.' }
       });
     }
-    log.status = 'RECOVERED';
-    log.httpStatus = 200;
-    log.retryCount += 1;
-    log.nextRetryAt = null;
-    log.errorMessage = null;
+    const result = await replayIntegrationLog(repo, log);
+    repo.persist({ table: 'integration_logs', uniqueKey: log.id, row: log });
     recordAudit(repo, {
       actorUser: req.authUser,
-      action: 'INTEGRATION_RETRY_RECOVERED',
+      action: result.recovered ? 'INTEGRATION_RETRY_RECOVERED' : 'INTEGRATION_RETRY_ATTEMPTED',
       entityType: 'INTEGRATION_LOG',
       entityId: log.id,
-      details: `Reprocessed ${log.serviceName} ${log.operation} (${log.correlationId})`
+      details: `Reprocessed ${log.serviceName} ${log.operation} (${log.correlationId}) -> ${log.status}`
     });
     return res.json({ success: true, data: log, meta: { correlationId: req.correlationId } });
   });
 
-  // --- Omnichannel Webhook Ingestion (SalesIQ / Forms / Desk / Flow) ---
-  router.post('/webhooks/:source', (req, res) => {
+  // --- Omnichannel & Billing Webhook Ingestion (SalesIQ / Forms / Desk / Flow / Zoho Billing) ---
+  router.post('/webhooks/:source', async (req, res) => {
     const configuredSecret = process.env.WEBHOOK_SHARED_SECRET;
     const providedSecret = req.headers['x-zoho-webhook-secret'] || req.headers['x-webhook-secret'];
     if (configuredSecret) {
@@ -267,17 +278,70 @@ function createGovernanceRouter(repo) {
     }
 
     const source = String(req.params.source || 'UNKNOWN').toUpperCase();
-    const eventId = req.headers['x-zoho-event-id'] || (req.body && req.body.eventId) || `evt-${Date.now()}`;
+    const eventId = String(req.headers['x-zoho-event-id'] || (req.body && req.body.eventId) || `evt-${Date.now()}`);
+    const eventType = String((req.body && req.body.eventType) || 'GENERIC_EVENT');
+    const dedupKey = `${source}:${eventId}`;
+
+    const webhookEvents = repo.getCollection('webhookEvents');
+    if (webhookEvents.some((w) => w.dedupKey === dedupKey)) {
+      return res.status(200).json({
+        success: true,
+        data: { accepted: true, duplicateIgnored: true, source, eventId },
+        meta: { correlationId: req.correlationId }
+      });
+    }
+
+    const evtRow = {
+      id: `whk-${Date.now()}`,
+      dedupKey,
+      sourceName: source,
+      eventId,
+      eventType,
+      processedAt: new Date().toISOString()
+    };
+    webhookEvents.unshift(evtRow);
+    if (webhookEvents.length > 500) webhookEvents.length = 500;
+    await repo.persist({ table: 'webhook_events', uniqueKey: dedupKey, row: evtRow });
+
+    // Zoho Billing lifecycle synchronization (verified webhook state changes)
+    if (source === 'ZOHO-BILLING' || source === 'ZOHO_BILLING') {
+      const { subscriptionId, organizationId, status: nextSubStatus } = req.body || {};
+      const subs = repo.getCollection('subscriptionMappings') || [];
+      const targetSub = subs.find(
+        (s) =>
+          (subscriptionId && s.zohoBillingSubscriptionId === subscriptionId) ||
+          (organizationId && s.organizationId === organizationId)
+      );
+      if (targetSub) {
+        if (eventType === 'payment_failed') {
+          targetSub.status = 'PastDue';
+          targetSub.lastPaymentStatus = 'Failed';
+          targetSub.gracePeriodEndsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        } else if (eventType === 'subscription_cancelled') {
+          targetSub.status = 'Cancelled';
+          targetSub.autoRenew = false;
+        } else if (eventType === 'payment_succeeded' || eventType === 'subscription_activated') {
+          targetSub.status = 'Active';
+          targetSub.lastPaymentStatus = 'Paid';
+          targetSub.gracePeriodEndsAt = null;
+        } else if (nextSubStatus) {
+          targetSub.status = nextSubStatus;
+        }
+        targetSub.updatedAt = new Date().toISOString();
+        await repo.persist({ table: 'subscription_mappings', uniqueKey: targetSub.organizationId, row: targetSub });
+      }
+    }
+
     logIntegrationCall(repo, {
       serviceName: `WEBHOOK_${source}`,
-      operation: 'INGEST_EVENT',
-      correlationId: String(eventId),
+      operation: `INGEST_${eventType}`,
+      correlationId: eventId,
       httpStatus: 200,
       status: 'SUCCESS'
     });
     return res.status(200).json({
       success: true,
-      data: { accepted: true, source, eventId },
+      data: { accepted: true, duplicateIgnored: false, source, eventId },
       meta: { correlationId: req.correlationId }
     });
   });

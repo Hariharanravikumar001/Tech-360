@@ -5,6 +5,7 @@ import {
 import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSkeleton, StatusBadge } from '../components/common/Badges';
+import { formatINRFromPaise } from '../utils/currency';
 
 interface CopilotResponse {
   advisoryDisclaimer: string;
@@ -35,7 +36,7 @@ export const EnterpriseOpsPage: React.FC<{
   const [drPlans, setDrPlans] = useState<Array<{ id: string; planCode: string; serviceName: string; rpoMins: number; rtoMins: number; lastBackupStatus: string; nextDrillDate: string; owner: string }>>([]);
   const [releases, setReleases] = useState<Array<{ id: string; version: string; service: string; status: string; linkedDefectCount: number; releaseNotes: string }>>([]);
   const [vendors, setVendors] = useState<Array<{ id: string; name: string; serviceProvided: string; slaTargetPercent: number; currentUptimePercent: number; contractExpiry: string; status: string }>>([]);
-  const [tenants, setTenants] = useState<Array<{ organizationId: string; name: string; plan: string; seatsUsed: number; seatsLimit: number; monthlyUsagePercent: number; billingStatus: string }>>([]);
+  const [tenants, setTenants] = useState<Array<{ organizationId: string; name: string; plan: string; billingCycle?: string; totalPaise?: number; seatsUsed: number; seatsLimit: number; monthlyUsagePercent: number; billingStatus: string }>>([]);
 
   // Workflow creator
   const [wfName, setWfName] = useState('');
@@ -401,19 +402,23 @@ export const EnterpriseOpsPage: React.FC<{
                   <tr>
                     <th className="py-3 px-4">Tenant Organization</th>
                     <th className="py-3 px-4">Subscription Plan</th>
+                    <th className="py-3 px-4">Monthly/Cycle (INR)</th>
                     <th className="py-3 px-4">Seats Used</th>
                     <th className="py-3 px-4">Quota Usage</th>
                     <th className="py-3 px-4">Billing Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100">
                   {tenants.map((t) => (
                     <tr key={t.organizationId}>
                       <td className="py-2.5 px-4 font-bold">{t.name}</td>
-                      <td className="py-2.5 px-4">{t.plan}</td>
+                      <td className="py-2.5 px-4">{t.plan} {t.billingCycle ? `(${t.billingCycle})` : ''}</td>
+                      <td className="py-2.5 px-4 tabular-nums font-semibold">
+                        {t.totalPaise !== undefined ? formatINRFromPaise(t.totalPaise) : '—'}
+                      </td>
                       <td className="py-2.5 px-4">{t.seatsUsed} / {t.seatsLimit}</td>
                       <td className="py-2.5 px-4">{t.monthlyUsagePercent}%</td>
-                      <td className="py-2.5 px-4"><StatusBadge status={t.billingStatus === 'Paid' || t.billingStatus === 'Active' ? 'Approved' : 'Pending'} /></td>
+                      <td className="py-2.5 px-4"><StatusBadge status={t.billingStatus === 'Paid' || t.billingStatus === 'Active' || t.billingStatus === 'Trialing' ? 'Approved' : 'Pending'} /></td>
                     </tr>
                   ))}
                 </tbody>

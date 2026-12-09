@@ -30,6 +30,7 @@ function verifyPassword(password, storedHash) {
 
 function signSessionToken(user) {
   const payload = {
+    jti: crypto.randomUUID(),
     sub: user.id,
     roleKey: user.roleKey,
     organizationId: user.organizationId,

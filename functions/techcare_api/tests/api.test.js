@@ -351,7 +351,7 @@ test('Catalyst Auth header X-TechCare-Token and CatalystStoreBridge cache round-
     });
     assert.equal(dbStatusRes.status, 200);
     const dbStatusJson = await dbStatusRes.json();
-    assert.equal(dbStatusJson.data.expectedTables.length, 29);
+    assert.equal(dbStatusJson.data.expectedTables.length, 33);
     assert.ok(dbStatusJson.data.recordCounts.assets >= 4);
 
     // Mock Catalyst Cache segment to verify chunked gzip persistence round-trip
@@ -614,9 +614,135 @@ test('Milestones 4–11: Email verification, Recovery, CS Health, Omnichannel ch
     });
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
-    assert.equal(healthJson.data.services.length, 14);
+    assert.equal(healthJson.data.services.length, 15);
     assert.ok(healthJson.data.services.every((s) => ['LIVE', 'CONFIGURED', 'MOCKED', 'TESTED', 'UNSUPPORTED'].includes(s.connectionStatus)));
   } finally {
+    server.close();
+  }
+});
+
+test('Version 2.0 Enterprise: INR integer paise & GST, Zoho Billing lifecycle, entitlement enforcement, duplicate webhook/invoice protection & logout revocation', async () => {
+  const prevWebhookSecret = process.env.WEBHOOK_SHARED_SECRET;
+  process.env.WEBHOOK_SHARED_SECRET = 'test-billing-secret-99';
+  const { server, baseUrl } = await startTestServer();
+  try {
+    const { rupeesToPaise, formatINRFromPaise, calculateGstFromPaise } = require('../src/utils/currency');
+
+    // 1. Integer paise & two-decimal INR formatting check
+    assert.equal(rupeesToPaise(125000), 12500000);
+    assert.equal(formatINRFromPaise(12500000), '₹1,25,000.00');
+
+    // Intra-state vs Inter-state GST calculation
+    const intra = calculateGstFromPaise({ subtotalPaise: 1000000, taxRatePercent: 18, billingState: 'Tamil Nadu', supplierState: 'Tamil Nadu' });
+    assert.equal(intra.supplyType, 'INTRA_STATE');
+    assert.equal(intra.cgstPaise, 90000);
+    assert.equal(intra.sgstPaise, 90000);
+    assert.equal(intra.igstPaise, 0);
+    assert.equal(intra.totalPaise, 1180000);
+
+    const inter = calculateGstFromPaise({ subtotalPaise: 1000000, taxRatePercent: 18, billingState: 'Maharashtra', supplierState: 'Tamil Nadu' });
+    assert.equal(inter.supplyType, 'INTER_STATE');
+    assert.equal(inter.igstPaise, 180000);
+    assert.equal(inter.cgstPaise, 0);
+
+    // 2. Public INR plans endpoint + contact enquiry
+    const plansRes = await fetch(`${baseUrl}/public/plans`);
+    assert.equal(plansRes.status, 200);
+    const plansJson = await plansRes.json();
+    assert.equal(plansJson.data.currency, 'INR');
+    assert.ok(plansJson.data.plans.length >= 4);
+
+    // 3. Token revocation on logout
+    const custToken = await loginAs(baseUrl, 'arjun.patel@acmefinserve.com');
+    const logoutRes = await fetch(`${baseUrl}/auth/logout`, {
+      method: 'POST',
+      headers: { 'X-TechCare-Token': custToken }
+    });
+    assert.equal(logoutRes.status, 200);
+    const postLogoutMe = await fetch(`${baseUrl}/auth/me`, {
+      headers: { 'X-TechCare-Token': custToken }
+    });
+    assert.equal(postLogoutMe.status, 401);
+
+    // 4. Subscription checkout/upgrade + cancellation enforces 403 SUBSCRIPTION_INACTIVE on ticket creation
+    const freshToken = await loginAs(baseUrl, 'arjun.patel@acmefinserve.com');
+    const upgradeRes = await fetch(`${baseUrl}/subscriptions/change-plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': freshToken },
+      body: JSON.stringify({
+        planCode: 'BUSINESS',
+        billingCycle: 'monthly',
+        billingState: 'Maharashtra',
+        gstin: '27AABCA9021C1Z5',
+        couponCode: 'INDIA20'
+      })
+    });
+    assert.equal(upgradeRes.status, 200);
+    const upgradeJson = await upgradeRes.json();
+    assert.equal(upgradeJson.data.subscription.planCode, 'BUSINESS');
+    assert.equal(upgradeJson.data.gstBreakdown.supplyType, 'INTER_STATE');
+
+    const cancelRes = await fetch(`${baseUrl}/subscriptions/cancel`, {
+      method: 'POST',
+      headers: { 'X-TechCare-Token': freshToken }
+    });
+    assert.equal(cancelRes.status, 200);
+
+    const blockedTicket = await fetch(`${baseUrl}/tickets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': freshToken },
+      body: JSON.stringify({
+        subject: 'Blocked when cancelled',
+        description: 'Should be blocked in read-only mode',
+        priority: 'Medium'
+      })
+    });
+    assert.equal(blockedTicket.status, 403);
+    const blockedJson = await blockedTicket.json();
+    assert.equal(blockedJson.error.code, 'SUBSCRIPTION_INACTIVE');
+
+    // Reactivate restores ticket creation
+    const reactRes = await fetch(`${baseUrl}/subscriptions/reactivate`, {
+      method: 'POST',
+      headers: { 'X-TechCare-Token': freshToken }
+    });
+    assert.equal(reactRes.status, 200);
+
+    // 5. Duplicate invoice prevention (Zoho Books)
+    const finToken = await loginAs(baseUrl, 'rohit.finance@techcare360.in');
+    const invPayload = { organizationId: 'org-3', description: 'Unique Migration Audit Fee', amount: 25000 };
+    const inv1 = await fetch(`${baseUrl}/billing/invoices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': finToken },
+      body: JSON.stringify(invPayload)
+    });
+    assert.equal(inv1.status, 201);
+    const inv2 = await fetch(`${baseUrl}/billing/invoices`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-TechCare-Token': finToken },
+      body: JSON.stringify(invPayload)
+    });
+    assert.equal(inv2.status, 409);
+
+    // 6. Webhook replay deduplication & Zoho Billing payment_failed handling
+    const whk1 = await fetch(`${baseUrl}/webhooks/zoho-billing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Zoho-Webhook-Secret': 'test-billing-secret-99' },
+      body: JSON.stringify({ eventId: 'zb-evt-101', eventType: 'payment_failed', organizationId: 'org-3' })
+    });
+    assert.equal(whk1.status, 200);
+    assert.equal((await whk1.json()).data.duplicateIgnored, false);
+
+    const whk2 = await fetch(`${baseUrl}/webhooks/zoho-billing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Zoho-Webhook-Secret': 'test-billing-secret-99' },
+      body: JSON.stringify({ eventId: 'zb-evt-101', eventType: 'payment_failed', organizationId: 'org-3' })
+    });
+    assert.equal(whk2.status, 200);
+    assert.equal((await whk2.json()).data.duplicateIgnored, true);
+  } finally {
+    if (prevWebhookSecret === undefined) delete process.env.WEBHOOK_SHARED_SECRET;
+    else process.env.WEBHOOK_SHARED_SECRET = prevWebhookSecret;
     server.close();
   }
 });

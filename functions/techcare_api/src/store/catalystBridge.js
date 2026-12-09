@@ -39,10 +39,8 @@ const DATASTORE_SCHEMAS = {
       'organizationId',
       'subject',
       'category',
-      'priority',
-      'status',
-      'responseDueAt',
-      'resolutionDueAt',
+      'severityLevel',
+      'ticketStatus',
       'breached'
     ]
   },
@@ -113,13 +111,13 @@ const DATASTORE_SCHEMAS = {
   },
   audit_logs: {
     stateKey: 'auditLogs',
-    uniqueField: 'id',
-    columns: ['id', 'actorId', 'actorName', 'actorRole', 'action', 'entityType', 'entityId', 'details', 'createdAt']
+    uniqueField: 'auditId',
+    columns: ['auditId', 'actorId', 'actorRole', 'actionName', 'entityType', 'entityId', 'details']
   },
   integration_logs: {
     stateKey: 'integrationLogs',
-    uniqueField: 'id',
-    columns: ['id', 'serviceName', 'operation', 'correlationId', 'httpStatus', 'status', 'retryCount', 'createdAt']
+    uniqueField: 'logId',
+    columns: ['logId', 'serviceName', 'operationName', 'correlationId', 'httpStatus', 'logStatus', 'retryCount']
   },
   diagnostic_runs: {
     stateKey: 'diagnosticRuns',
@@ -134,7 +132,27 @@ const DATASTORE_SCHEMAS = {
   service_invoices: {
     stateKey: 'serviceInvoices',
     uniqueField: 'invoiceNumber',
-    columns: ['invoiceNumber', 'booksInvoiceId', 'organizationId', 'ticketId', 'amount', 'currency', 'status', 'isCustomerVisible', 'dueDate', 'createdAt']
+    columns: ['invoiceNumber', 'booksInvoiceId', 'organizationId', 'totalPaise', 'currency', 'invoiceStatus', 'isCustomerVisible']
+  },
+  subscription_plans: {
+    stateKey: 'subscriptionPlans',
+    uniqueField: 'planCode',
+    columns: ['planCode', 'name', 'monthlyPricePaise', 'annualPricePaise', 'currency', 'ticketQuotaMonthly', 'isActive']
+  },
+  subscription_mappings: {
+    stateKey: 'subscriptionMappings',
+    uniqueField: 'organizationId',
+    columns: ['organizationId', 'planCode', 'billingCycle', 'status', 'totalPaise', 'zohoBillingSubscriptionId']
+  },
+  payment_event_mappings: {
+    stateKey: 'paymentEvents',
+    uniqueField: 'eventRef',
+    columns: ['eventRef', 'organizationId', 'sourceSystem', 'billingPeriod', 'totalPaise', 'paymentStatus', 'externalInvoiceId']
+  },
+  webhook_events: {
+    stateKey: 'webhookEvents',
+    uniqueField: 'dedupKey',
+    columns: ['dedupKey', 'sourceName', 'eventId', 'eventType', 'processedAt']
   },
   support_channel_events: {
     stateKey: 'channelEvents',
@@ -183,9 +201,21 @@ function sanitizeDatastoreValue(val) {
 function projectRowForTable(tableName, record) {
   const schema = DATASTORE_SCHEMAS[tableName];
   if (!schema) return record;
+  const normalized = {
+    ...record,
+    severityLevel: record.severityLevel || record.priority,
+    ticketStatus: record.ticketStatus || record.status,
+    auditId: record.auditId || record.id,
+    actionName: record.actionName || record.action,
+    logId: record.logId || record.id,
+    operationName: record.operationName || record.operation,
+    logStatus: record.logStatus || record.status,
+    invoiceStatus: record.invoiceStatus || record.status,
+    totalPaise: record.totalPaise !== undefined ? record.totalPaise : Math.round((Number(record.amount) || 0) * 100)
+  };
   const payload = {};
   for (const col of schema.columns) {
-    payload[col] = sanitizeDatastoreValue(record[col]);
+    payload[col] = sanitizeDatastoreValue(normalized[col]);
   }
   return payload;
 }
@@ -344,7 +374,21 @@ class CatalystStoreBridge {
     try {
       const ds = new Datastore(catalystApp);
       const tables = await ds.getAllTables();
-      this.availableTables = new Set(tables.map((t) => String(t.table_name || t.name || '').toLowerCase()));
+      this.availableTables = new Set(
+        tables
+          .map((t) => {
+            const json = typeof t.toJSON === 'function' ? t.toJSON() : null;
+            return String(
+              t.table_name ||
+                t.name ||
+                (t._tableDetails && t._tableDetails.table_name) ||
+                (t.table_details && t.table_details.table_name) ||
+                (json && (json.table_name || json.name)) ||
+                ''
+            ).toLowerCase();
+          })
+          .filter(Boolean)
+      );
       this.initialized = this.availableTables.size > 0;
       this.lastError = null;
       return [...this.availableTables];

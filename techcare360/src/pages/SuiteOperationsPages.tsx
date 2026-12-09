@@ -9,6 +9,7 @@ import { apiRequest } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSkeleton, StatusBadge } from '../components/common/Badges';
 import { AnimatedPage, ConfirmDialog, PaginationBar, useToast } from '../components/common/MotionPrimitives';
+import { formatINRFromPaise, formatINRFromRupees } from '../utils/currency';
 
 /* --- 1. Guided Technical Diagnostics Workbench (HTTP, DNS/VPN, Windows/AD, API, OAuth) --- */
 export const DiagnosticsWorkbenchPage: React.FC = () => {
@@ -324,7 +325,9 @@ export const BillingFinancePage: React.FC = () => {
                 <td className="py-2.5 px-4 font-mono font-bold text-blue-600">{inv.invoiceNumber}</td>
                 <td className="py-2.5 px-4 font-semibold">{inv.organizationName}</td>
                 <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300">{inv.description}</td>
-                <td className="py-2.5 px-4 font-bold">₹{inv.amount.toLocaleString('en-IN')} ({inv.currency || 'INR'})</td>
+                <td className="py-2.5 px-4 font-bold tabular-nums">
+                  {inv.totalPaise !== undefined ? formatINRFromPaise(inv.totalPaise) : formatINRFromRupees(inv.amount)} ({inv.currency || 'INR'})
+                </td>
                 <td className="py-2.5 px-4"><StatusBadge status={inv.status === 'Paid' || inv.status === 'Finance Approved' ? 'Approved' : inv.status} /></td>
                 {canManage && (
                   <td className="py-2.5 px-4 flex flex-wrap gap-1.5">

@@ -59,7 +59,9 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
         departmentId,
         skills,
         authProvider,
-        staffInviteCode: roleKey !== 'customer' ? staffInviteCode.trim() : undefined
+        staffInviteCode: roleKey !== 'customer' ? staffInviteCode.trim() : undefined,
+        selectedPlanCode: roleKey === 'customer' ? prefill?.selectedPlanCode : undefined,
+        billingCycle: roleKey === 'customer' ? prefill?.billingCycle : undefined
       });
       // Automatically move to Login page after registration completes
       onGoLogin(
@@ -95,13 +97,22 @@ export const RegisterPage: React.FC<Props> = ({ prefill, onBackLanding, onGoLogi
           </div>
 
           {prefill?.notice && (
-            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-xs text-blue-800 dark:text-blue-200 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center gap-2">
               <Info className="w-4 h-4 shrink-0" /> {prefill.notice}
             </div>
           )}
 
+          {prefill?.selectedPlanCode && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2">
+              <span>
+                Selected Plan: <strong>{prefill.selectedPlanCode}</strong> ({prefill.billingCycle || 'monthly'} cycle · INR ₹)
+              </span>
+              <span className="font-mono text-[11px]">Ready for Zoho Billing provisioning</span>
+            </div>
+          )}
+
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" /> {error}
             </div>
           )}

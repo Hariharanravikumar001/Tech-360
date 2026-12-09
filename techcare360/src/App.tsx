@@ -22,6 +22,8 @@ import { EnterpriseOpsPage } from './pages/EnterpriseOpsPage';
 import {
   DiagnosticsWorkbenchPage, BillingFinancePage, CustomerSuccessPage, OmnichannelChatPage
 } from './pages/SuiteOperationsPages';
+import { SubscriptionPortalPage } from './pages/SubscriptionPortalPage';
+import { AdminSubscriptionPlansPage } from './pages/AdminSubscriptionPlansPage';
 import { CreateTicketModal } from './components/tickets/CreateTicketModal';
 import { TicketDetailDrawer } from './components/tickets/TicketDetailDrawer';
 import { LoadingSkeleton } from './components/common/Badges';
@@ -29,33 +31,23 @@ import { ToastProvider } from './components/common/MotionPrimitives';
 
 const PUBLIC_MARKETING_ROUTES = new Set([
   '/platform',
-  '/solutions',
-  '/solutions/itsm',
-  '/solutions/it-operations',
-  '/solutions/product-support',
-  '/solutions/customer-experience',
-  '/about',
+  '/integrations',
+  '/pricing',
+  '/security',
   '/docs',
-  '/faq',
-  '/status',
-  '/security'
+  '/contact'
 ]);
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'TechCare 360 — Integrated ITSM & Support Operations Platform',
-  '/login': 'Sign In — TechCare 360',
-  '/register': 'Create Account — TechCare 360',
-  '/platform': 'System Architecture — TechCare 360',
-  '/solutions': 'Engineering Modules — TechCare 360',
-  '/solutions/itsm': 'ITSM, Routing & SLA Engine — TechCare 360',
-  '/solutions/it-operations': 'Operations, CMDB & Alert Correlation — TechCare 360',
-  '/solutions/product-support': 'Diagnostics Workbench & RCA — TechCare 360',
-  '/solutions/customer-experience': 'Customer Portal & INR Billing — TechCare 360',
-  '/about': 'About TechCare 360',
-  '/docs': 'API, Schema & Formulas — TechCare 360',
-  '/faq': 'Technical FAQs — TechCare 360',
-  '/status': 'System Status — TechCare 360',
-  '/security': 'Security & RBAC Governance — TechCare 360'
+  '/': 'TechCare 360 Enterprise — Customer Support, ITSM & Subscription Platform',
+  '/login': 'Sign In — TechCare 360 Enterprise',
+  '/register': 'Create Account — TechCare 360 Enterprise',
+  '/platform': 'Platform Tour & Architecture — TechCare 360 Enterprise',
+  '/integrations': 'Zoho Ecosystem Integrations — TechCare 360 Enterprise',
+  '/pricing': 'INR Subscription Plans & GST Pricing — TechCare 360 Enterprise',
+  '/security': 'Security, RBAC & Data Governance — TechCare 360 Enterprise',
+  '/docs': 'Technical Docs, APIs & System Status — TechCare 360 Enterprise',
+  '/contact': 'Contact Us — TechCare 360 Enterprise'
 };
 
 const SECTION_TITLES: Record<NavSection, string> = {
@@ -72,7 +64,9 @@ const SECTION_TITLES: Record<NavSection, string> = {
   technicians: 'Technician Workforce',
   knowledge: 'Knowledge Base',
   'remote-support': 'Remote Support (Zoho Assist)',
-  billing: 'Service Billing & Invoices',
+  subscriptions: 'My Subscription (INR)',
+  'subscription-admin': 'Plans, Billing & GST',
+  billing: 'Service Invoices (Zoho Books)',
   'service-catalogue': 'IT Service Catalogue',
   assets: 'CMDB & Assets',
   monitoring: 'Infrastructure & Alert Correlation',
@@ -159,12 +153,23 @@ const TechCareWorkspace: React.FC = () => {
 
   const triggerRefresh = () => setRefreshSignal((s) => s + 1);
 
+  const handleSelectPlanForRegister = (planCode: string, billingCycle: 'monthly' | 'annual') => {
+    setRegisterPrefill({
+      email: '',
+      fullName: '',
+      requestedRole: 'customer',
+      selectedPlanCode: planCode,
+      billingCycle
+    });
+    navigatePublic('/register');
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="w-full max-w-md space-y-3">
-          <p className="text-sm font-bold text-center text-slate-700 dark:text-slate-200">
-            Loading TechCare 360...
+          <p className="text-sm font-bold text-center text-slate-700">
+            Loading TechCare 360 Enterprise...
           </p>
           <LoadingSkeleton rows={4} />
         </div>
@@ -172,7 +177,7 @@ const TechCareWorkspace: React.FC = () => {
     );
   }
 
-  // Unauthenticated Public Flow: 18-section Landing + 16 Marketing Routes + Login <-> Register
+  // Unauthenticated Public Flow: Single Approved Enterprise Sitemap
   if (!currentUser) {
     if (publicPath === '/login') {
       return (
@@ -205,10 +210,22 @@ const TechCareWorkspace: React.FC = () => {
     }
 
     if (PUBLIC_MARKETING_ROUTES.has(publicPath)) {
-      return <PublicSubPages currentPath={publicPath} onNavigatePath={navigatePublic} />;
+      return (
+        <PublicSubPages
+          currentPath={publicPath}
+          onNavigatePath={navigatePublic}
+          onSelectPlanForRegister={handleSelectPlanForRegister}
+        />
+      );
     }
 
-    return <LandingPage currentPath="/" onNavigatePath={navigatePublic} />;
+    return (
+      <LandingPage
+        currentPath="/"
+        onNavigatePath={navigatePublic}
+        onSelectPlanForRegister={handleSelectPlanForRegister}
+      />
+    );
   }
 
   // Authenticated Workspace (Strictly Locked to Logged-In User's Role & Profile)
@@ -255,6 +272,8 @@ const TechCareWorkspace: React.FC = () => {
       {(safeSection === 'knowledge' || safeSection === 'remote-support' || safeSection === 'assets' || safeSection === 'changes') && (
         <KnowledgeRemoteAssetsPage section={safeSection} />
       )}
+      {safeSection === 'subscriptions' && <SubscriptionPortalPage />}
+      {safeSection === 'subscription-admin' && <AdminSubscriptionPlansPage />}
       {safeSection === 'billing' && <BillingFinancePage />}
       {safeSection === 'service-catalogue' && <ServiceCataloguePage />}
       {safeSection === 'monitoring' && <MonitoringAlertsPage />}

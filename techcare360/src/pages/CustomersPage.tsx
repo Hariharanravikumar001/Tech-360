@@ -28,24 +28,28 @@ export const CustomersPage: React.FC<{ onOpenTicket: (id: string) => void }> = (
   const [selectedOrgId, setSelectedOrgId] = useState<string>('');
   const [profile, setProfile] = useState<Customer360Data | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     apiRequest<Organization[]>('/organizations')
       .then((list) => {
         setOrgs(list);
         const first = list.find((o) => o.id !== 'org-1') || list[0];
         if (first) setSelectedOrgId(first.id);
       })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load organizations.'))
       .finally(() => setLoading(false));
   }, [currentUser?.id]);
 
   useEffect(() => {
     if (!selectedOrgId) return;
+    setError(null);
     apiRequest<Customer360Data>(`/customers/${selectedOrgId}/360`)
       .then(setProfile)
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load Customer 360 profile.'));
   }, [selectedOrgId]);
 
   const handleSyncCrm = async () => {
@@ -67,12 +71,18 @@ export const CustomersPage: React.FC<{ onOpenTicket: (id: string) => void }> = (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Customers &amp; Organizations (Zoho CRM 360)</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <h1 className="text-xl font-bold text-slate-900">Customers &amp; Organizations (Zoho CRM 360)</h1>
+          <p className="text-xs text-slate-500">
             Unified view of organization contacts, unresolved tickets, environments, assets &amp; CSAT
           </p>
         </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Organization List */}

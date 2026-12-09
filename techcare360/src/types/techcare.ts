@@ -22,6 +22,8 @@ export type NavSection =
   | 'technicians'
   | 'knowledge'
   | 'remote-support'
+  | 'subscriptions'
+  | 'subscription-admin'
   | 'billing'
   | 'assets'
   | 'changes'
@@ -64,6 +66,67 @@ export interface RegisterPrefill {
   authProvider?: 'local' | 'google';
   requestedRole?: RoleKey;
   notice?: string;
+  selectedPlanCode?: string;
+  billingCycle?: 'monthly' | 'annual';
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  planCode: string;
+  name: string;
+  description: string;
+  monthlyPricePaise: number;
+  annualPricePaise: number;
+  currency: 'INR';
+  userLimit: number;
+  agentLimit: number;
+  ticketQuotaMonthly: number;
+  storageQuotaMb: number;
+  apiQuotaDaily: number;
+  trialDays: number;
+  includedFeatures: string[];
+  isPopular?: boolean;
+  isActive?: boolean;
+  isVisible?: boolean;
+  zohoBillingPlanCode?: string;
+}
+
+export interface SubscriptionMapping {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  planCode: string;
+  planName: string;
+  billingCycle: 'monthly' | 'annual';
+  status: 'Trialing' | 'Active' | 'GracePeriod' | 'PastDue' | 'Suspended' | 'Cancelled';
+  amountPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  currency: 'INR';
+  gstin?: string;
+  billingState?: string;
+  billingAddress?: string;
+  zohoBillingSubscriptionId?: string | null;
+  trialEndsAt?: string | null;
+  currentPeriodStart?: string;
+  currentPeriodEnd?: string;
+  gracePeriodEndsAt?: string | null;
+  autoRenew: boolean;
+  lastPaymentStatus: string;
+  updatedAt: string;
+}
+
+export interface GstConfig {
+  id: string;
+  taxCode: string;
+  taxName: string;
+  ratePercent: number;
+  cgstPercent: number;
+  sgstPercent: number;
+  igstPercent: number;
+  homeState: string;
+  supplierGstin?: string;
+  isActive: boolean;
 }
 
 export interface Persona {
@@ -330,6 +393,11 @@ export interface ServiceInvoice {
   lineItems: Array<{ name: string; qty: number; rate: number }>;
   currency: string;
   amount: number;
+  subtotalPaise?: number;
+  taxPaise?: number;
+  totalPaise?: number;
+  gstin?: string;
+  billingState?: string;
   status: 'Draft' | 'Finance Approved' | 'Issued' | 'Paid' | 'Voided';
   isCustomerVisible: boolean;
   approvedByUserId: string | null;

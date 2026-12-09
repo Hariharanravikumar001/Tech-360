@@ -11,6 +11,7 @@ import { apiRequest, apiRequestWithMeta } from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { KpiCard, LoadingSkeleton, PriorityPill, SlaCountdownBadge, StatusBadge } from '../components/common/Badges';
 import { AnimatedPage, IntegrationStatusBadge } from '../components/common/MotionPrimitives';
+import { formatINRFromPaise, formatINRFromRupees } from '../utils/currency';
 
 interface Props {
   onNavigate: (section: NavSection) => void;
@@ -187,36 +188,43 @@ export const RoleDashboardPage: React.FC<Props> = ({ onNavigate, onOpenTicket, o
   if (role === 'finance_exec') {
     const draftInvoices = invoices.filter((i) => i.status === 'Draft');
     const approvedOrPaid = invoices.filter((i) => i.status !== 'Draft' && i.status !== 'Voided');
-    const totalValue = approvedOrPaid.reduce((sum, i) => sum + i.amount, 0);
+    const totalPaise = approvedOrPaid.reduce((sum, i) => sum + (i.totalPaise ?? Math.round(i.amount * 100)), 0);
 
     return (
       <AnimatedPage className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Finance &amp; Service Billing Console</h1>
-            <p className="text-xs sm:text-sm text-slate-500">Draft Zoho Books invoices, finance approval gates &amp; customer payment status</p>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Finance &amp; Service Billing Console</h1>
+            <p className="text-xs sm:text-sm text-slate-500">Draft Zoho Books invoices, Zoho Billing INR subscriptions, GST &amp; customer payment status</p>
           </div>
-          <button onClick={() => onNavigate('billing')} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
-            Open Billing Workspace →
-          </button>
+          <div className="flex gap-2">
+            <button onClick={() => onNavigate('subscription-admin')} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-100">
+              Subscriptions &amp; GST
+            </button>
+            <button onClick={() => onNavigate('billing')} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+              Open Service Invoices →
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <KpiCard label="Pending Drafts" value={draftInvoices.length} sublabel="Awaiting Finance Approval" icon={<Clock className="w-5 h-5" />} accent="amber" />
           <KpiCard label="Approved / Issued Invoices" value={approvedOrPaid.length} sublabel="Visible to Customers" icon={<CheckCircle2 className="w-5 h-5" />} accent="emerald" />
-          <KpiCard label="Approved Service Value" value={`₹${totalValue.toLocaleString('en-IN')}`} sublabel="INR · Ready for billing sync" icon={<Activity className="w-5 h-5" />} accent="blue" />
+          <KpiCard label="Approved Service Value" value={formatINRFromPaise(totalPaise)} sublabel="INR (en-IN) · Zoho Books sync" icon={<Activity className="w-5 h-5" />} accent="blue" />
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
-          <h2 className="text-sm font-bold">Recent Service Invoices</h2>
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900">Recent Service Invoices</h2>
           {invoices.map((inv) => (
-            <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 text-xs">
+            <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0 text-xs">
               <div>
                 <p className="font-mono font-bold text-blue-600">{inv.invoiceNumber}</p>
-                <p className="font-semibold">{inv.organizationName} — {inv.description}</p>
+                <p className="font-semibold text-slate-800">{inv.organizationName} — {inv.description}</p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-bold">₹{inv.amount.toLocaleString('en-IN')} ({inv.currency || 'INR'})</span>
+                <span className="font-bold tabular-nums">
+                  {inv.totalPaise !== undefined ? formatINRFromPaise(inv.totalPaise) : formatINRFromRupees(inv.amount)} (INR)
+                </span>
                 <StatusBadge status={inv.status === 'Paid' || inv.status === 'Finance Approved' ? 'Approved' : inv.status} />
               </div>
             </div>

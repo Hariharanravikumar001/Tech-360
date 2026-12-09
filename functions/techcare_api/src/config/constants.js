@@ -73,6 +73,7 @@ function buildDcUrls(tld, apisTld = tld) {
     accounts: `https://accounts.zoho.${tld}`,
     desk: `https://desk.zoho.${tld}/api/v1`,
     crm: `https://www.zohoapis.${apisTld}/crm/v8`,
+    billing: `https://www.zohoapis.${apisTld}/billing/v1`,
     books: `https://www.zohoapis.${apisTld}/books/v3`,
     analytics: `https://analyticsapi.zoho.${tld}/restapi/v2`,
     salesiq: `https://salesiq.zoho.${tld}/api/v2`,

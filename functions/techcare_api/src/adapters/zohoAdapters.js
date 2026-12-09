@@ -374,6 +374,72 @@ async function postCliqNotification(repo, { channel = 'techcare-incidents', titl
   return { posted: true, mode: 'MOCKED', channel };
 }
 
+/**
+ * Replays a failed/PENDING_RETRY integration log against configured upstream Zoho credentials.
+ * Never fabricates RECOVERED in live mode without checking credentials/endpoint response.
+ */
+async function replayIntegrationLog(repo, log) {
+  log.retryCount = Number(log.retryCount || 0) + 1;
+  const endpoints = getDcEndpoints();
+
+  if (log.serviceName === 'ZOHO_CRM') {
+    const token = await refreshZohoOAuthToken(
+      'crm',
+      process.env.ZOHO_CRM_ACCESS_TOKEN,
+      process.env.ZOHO_CRM_REFRESH_TOKEN
+    ).catch(() => null);
+    if (token) {
+      const resp = await zohoFetchWithBackoff(`${endpoints.crm}/org`, {
+        headers: { Authorization: `Zoho-oauthtoken ${token}` }
+      }).catch(() => null);
+      if (resp && resp.ok) {
+        log.status = 'RECOVERED';
+        log.httpStatus = resp.status;
+        log.errorMessage = null;
+        log.nextRetryAt = null;
+        return { recovered: true, mode: 'LIVE_OAUTH' };
+      }
+      log.httpStatus = resp ? resp.status : 503;
+      log.status = log.retryCount >= 5 ? 'DEAD_LETTER' : 'PENDING_RETRY';
+      log.errorMessage = `CRM upstream replay returned HTTP ${log.httpStatus}`;
+      return { recovered: false, mode: 'LIVE_OAUTH' };
+    }
+  } else if (log.serviceName === 'ZOHO_BOOKS' && process.env.ZOHO_BOOKS_ORG_ID) {
+    const token = await refreshZohoOAuthToken(
+      'books',
+      process.env.ZOHO_BOOKS_ACCESS_TOKEN,
+      process.env.ZOHO_BOOKS_REFRESH_TOKEN
+    ).catch(() => null);
+    if (token) {
+      const resp = await zohoFetchWithBackoff(
+        `${endpoints.books}/organizations?organization_id=${encodeURIComponent(process.env.ZOHO_BOOKS_ORG_ID)}`,
+        { headers: { Authorization: `Zoho-oauthtoken ${token}` } }
+      ).catch(() => null);
+      if (resp && resp.ok) {
+        log.status = 'RECOVERED';
+        log.httpStatus = resp.status;
+        log.errorMessage = null;
+        log.nextRetryAt = null;
+        return { recovered: true, mode: 'LIVE_OAUTH' };
+      }
+    }
+  }
+
+  // Sandbox / unconfigured mode: only recover simulated retries outside production
+  if (process.env.NODE_ENV !== 'production' && log.mode === 'SANDBOX_ADAPTER') {
+    log.status = 'RECOVERED';
+    log.httpStatus = 200;
+    log.errorMessage = null;
+    log.nextRetryAt = null;
+    return { recovered: true, mode: 'SANDBOX_ADAPTER' };
+  }
+
+  log.status = log.retryCount >= 5 ? 'DEAD_LETTER' : 'FAILED';
+  log.nextRetryAt = null;
+  log.errorMessage = log.errorMessage || `Credentials missing or upstream unreachable for ${log.serviceName}`;
+  return { recovered: false, mode: log.mode || 'LIVE_OAUTH' };
+}
+
 module.exports = {
   logIntegrationCall,
   updateCheckpoint,
@@ -381,5 +447,6 @@ module.exports = {
   syncCrmOrganization,
   createAssistSession,
   syncBooksInvoice,
-  postCliqNotification
+  postCliqNotification,
+  replayIntegrationLog
 };

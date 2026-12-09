@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/platform</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/features</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/solutions/itsm</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/solutions/it-operations</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/solutions/product-support</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/solutions/customer-experience</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/ai</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/integrations</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/pricing</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/docs</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/faq</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/status</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/security</loc></url>
-  <url><loc>https://tech360-60091650180.development.catalystserverless.in/request-demo</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/platform</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/integrations</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/pricing</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/security</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/docs</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/contact</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/login</loc></url>
+  <url><loc>https://tech360-60091650180.development.catalystserverless.in/app/index.html#/register</loc></url>
 </urlset>

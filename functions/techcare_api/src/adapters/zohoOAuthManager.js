@@ -71,6 +71,15 @@ const ZOHO_PRODUCT_DEFS = [
     configurationHint: 'Configure ZOHO_BOOKS_ORG_ID and ZohoBooks.invoices.* OAuth token.'
   },
   {
+    serviceName: 'ZOHO_BILLING',
+    productLabel: 'Zoho Billing',
+    tier: 'CORE',
+    purpose: 'Authoritative INR subscription plans, trials, recurring cycles, upgrades, cancellations & webhooks.',
+    requiredScopes: ['ZohoSubscriptions.subscriptions.ALL', 'ZohoSubscriptions.plans.READ'],
+    checkConfigured: () => Boolean(process.env.ZOHO_BILLING_ORG_ID && (process.env.ZOHO_BILLING_ACCESS_TOKEN || process.env.ZOHO_BILLING_REFRESH_TOKEN)),
+    configurationHint: 'Configure ZOHO_BILLING_ORG_ID and ZohoSubscriptions.* OAuth token.'
+  },
+  {
     serviceName: 'ZOHO_SALESIQ',
     productLabel: 'Zoho SalesIQ',
     tier: 'ADDITIONAL',

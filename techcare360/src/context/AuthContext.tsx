@@ -28,6 +28,8 @@ interface RegisterPayload {
   skills?: string[];
   authProvider?: 'local' | 'google';
   staffInviteCode?: string;
+  selectedPlanCode?: string;
+  billingCycle?: 'monthly' | 'annual';
 }
 
 interface AuthContextValue {

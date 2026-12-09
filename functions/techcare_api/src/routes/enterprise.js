@@ -20,6 +20,67 @@ function createEnterpriseRouter(repo) {
     res.json({ success: true, data: { services } });
   });
 
+  router.get('/public/plans', (_req, res) => {
+    const plans = repo
+      .getCollection('subscriptionPlans')
+      .filter((p) => p.isActive !== false && p.isVisible !== false)
+      .map((p) => ({
+        id: p.id,
+        planCode: p.planCode,
+        name: p.name,
+        description: p.description,
+        monthlyPricePaise: p.monthlyPricePaise,
+        annualPricePaise: p.annualPricePaise,
+        currency: p.currency || 'INR',
+        userLimit: p.userLimit,
+        agentLimit: p.agentLimit,
+        ticketQuotaMonthly: p.ticketQuotaMonthly,
+        storageQuotaMb: p.storageQuotaMb,
+        apiQuotaDaily: p.apiQuotaDaily,
+        trialDays: p.trialDays,
+        includedFeatures: p.includedFeatures || [],
+        isPopular: Boolean(p.isPopular)
+      }));
+    const activeGst = (repo.getCollection('gstConfigs') || []).find((g) => g.isActive) || null;
+    res.json({
+      success: true,
+      data: {
+        currency: 'INR',
+        plans,
+        gstConfig: activeGst
+          ? { taxName: activeGst.taxName, ratePercent: activeGst.ratePercent, homeState: activeGst.homeState }
+          : null
+      }
+    });
+  });
+
+  router.post('/public/contact', (req, res) => {
+    const { fullName, email, company = '', phone = '', topic = 'General Enquiry', message = '' } = req.body || {};
+    if (!fullName || !email || !message) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Full name, email, and message are required.' }
+      });
+    }
+    const enquiry = {
+      id: `enq-${Date.now()}`,
+      fullName: String(fullName).trim(),
+      email: String(email).trim(),
+      company: String(company).trim() || 'Not specified',
+      phone: String(phone).trim(),
+      topic,
+      notes: String(message).trim(),
+      requestType: 'CONTACT',
+      createdAt: new Date().toISOString()
+    };
+    repo.getCollection('demoRequests').unshift(enquiry);
+    repo.persist();
+    return res.status(201).json({
+      success: true,
+      data: { submitted: true, referenceId: enquiry.id }
+    });
+  });
+
   router.post('/public/demo-request', (req, res) => {
     const { fullName, email, company, teamSize = '10-50', notes = '', requestType = 'DEMO' } = req.body || {};
     if (!fullName || !email) {
@@ -312,16 +373,33 @@ function createEnterpriseRouter(repo) {
   });
 
   // --- Modules 24 & 25: Multi-Tenant Subscriptions & Entitlements ---
-  router.get('/tenants/subscriptions', requireAuth, requireRoles(ROLES.SUPER_ADMIN, ROLES.MANAGEMENT), (req, res) => {
+  router.get('/tenants/subscriptions', requireAuth, requireRoles(ROLES.SUPER_ADMIN, ROLES.MANAGEMENT, ROLES.FINANCE_EXEC), (req, res) => {
     const orgs = repo.getCollection('organizations').filter((o) => o.id !== 'org-1');
-    const settings = repo.state.tenantSettings || {};
-    const data = orgs.map((org) => ({
-      organizationId: org.id,
-      name: org.name,
-      tier: org.tier,
-      status: org.status,
-      ...(settings[org.id] || { plan: org.tier, seatsUsed: 5, seatsLimit: 25, monthlyUsagePercent: 20, billingStatus: 'Active' })
-    }));
+    const subs = repo.getCollection('subscriptionMappings') || [];
+    const plans = repo.getCollection('subscriptionPlans') || [];
+    const counters = repo.getCollection('usageCounters') || [];
+    const data = orgs.map((org) => {
+      const sub = subs.find((s) => s.organizationId === org.id);
+      const plan = plans.find((p) => p.planCode === (sub ? sub.planCode : 'STARTER_FREE'));
+      const usage = counters.find((u) => u.organizationId === org.id);
+      const seatsLimit = plan ? plan.userLimit : 5;
+      const seatsUsed = usage ? usage.activeUsers : 1;
+      const ticketLimit = plan ? plan.ticketQuotaMonthly : 100;
+      const ticketsUsed = usage ? usage.ticketsCreated : 0;
+      return {
+        organizationId: org.id,
+        name: org.name,
+        tier: org.tier,
+        status: org.status,
+        plan: sub ? sub.planName : 'Starter',
+        billingCycle: sub ? sub.billingCycle : 'monthly',
+        totalPaise: sub ? sub.totalPaise : 0,
+        seatsUsed,
+        seatsLimit,
+        monthlyUsagePercent: ticketLimit > 0 ? Math.min(100, Math.round((ticketsUsed / ticketLimit) * 100)) : 0,
+        billingStatus: sub ? sub.status : 'Active'
+      };
+    });
     res.json({ success: true, data, meta: { correlationId: req.correlationId } });
   });
 

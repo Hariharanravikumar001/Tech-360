@@ -18,6 +18,7 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
   const { currentUser } = useAuth();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
@@ -28,6 +29,7 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
 
   const loadTickets = async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set('q', search.trim());
@@ -36,6 +38,8 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
       const data = await apiRequest<Ticket[]>(`/tickets?${params.toString()}`);
       setTickets(data);
       setPage(1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load support tickets.');
     } finally {
       setLoading(false);
     }
@@ -77,16 +81,25 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
       </div>
 
       {/* Filters & Sorting */}
-      <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadTickets()}
-            placeholder="Search by ticket #, subject, or description..."
-            className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
-          />
+      <div className="flex flex-wrap items-center gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+        <div className="relative flex-1 min-w-[200px] flex gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && loadTickets()}
+              placeholder="Search by ticket #, subject, or description..."
+              className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={loadTickets}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+          >
+            Search
+          </button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
@@ -130,6 +143,13 @@ export const TicketsPage: React.FC<Props> = ({ onOpenTicket, onCreateTicket, ref
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button onClick={loadTickets} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       {loading ? (
         <LoadingSkeleton rows={5} label="Loading Zoho Desk synchronized tickets..." />
