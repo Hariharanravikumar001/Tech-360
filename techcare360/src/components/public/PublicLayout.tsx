@@ -9,49 +9,46 @@ interface Props {
 }
 
 const PUBLIC_SEARCH_INDEX = [
-  { title: 'Platform Overview — TechCare 360 Unified ITSM', path: '/platform', category: 'Platform' },
-  { title: 'Enterprise Solutions Overview', path: '/solutions', category: 'Solutions' },
-  { title: 'IT Service Management (ITSM)', path: '/solutions/itsm', category: 'Solutions' },
-  { title: 'IT Operations & Alert Correlation', path: '/solutions/it-operations', category: 'Solutions' },
-  { title: 'Product Support Engineering', path: '/solutions/product-support', category: 'Solutions' },
-  { title: 'Customer Experience & Billing', path: '/solutions/customer-experience', category: 'Solutions' },
-  { title: 'Pricing Plans (Indian Rupee ₹)', path: '/pricing', category: 'Pricing' },
-  { title: 'Architecture & REST API Documentation', path: '/docs', category: 'Resources' },
-  { title: 'Enterprise Security & Data Governance', path: '/security', category: 'Trust' },
-  { title: 'Live Service Availability & Status', path: '/status', category: 'Trust' },
-  { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Resources' },
-  { title: 'About TechCare 360', path: '/about', category: 'Company' },
-  { title: 'Book a Consultation / Contact Sales', path: '/request-demo', category: 'Company' }
+  { title: 'Project Overview & Role Architecture', path: '/', category: 'Overview' },
+  { title: 'System Architecture & Design', path: '/platform', category: 'Architecture' },
+  { title: 'Core Engineering Modules', path: '/solutions', category: 'Modules' },
+  { title: 'IT Service Management (ITSM)', path: '/solutions/itsm', category: 'Modules' },
+  { title: 'Operations & Alert Correlation', path: '/solutions/it-operations', category: 'Modules' },
+  { title: 'Engineering Diagnostics & RCA', path: '/solutions/product-support', category: 'Modules' },
+  { title: 'Customer Health & INR Billing', path: '/solutions/customer-experience', category: 'Modules' },
+  { title: 'API, Database & Formula Docs', path: '/docs', category: 'Documentation' },
+  { title: 'Security, Auth & RBAC Matrix', path: '/security', category: 'Security' },
+  { title: 'Live Service Availability & Status', path: '/status', category: 'Operations' },
+  { title: 'Frequently Asked Questions (FAQ)', path: '/faq', category: 'Documentation' },
+  { title: 'About TechCare 360 Project', path: '/about', category: 'Project' }
 ];
 
 export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, children }) => {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [cookieSaved, setCookieSaved] = useState(() => Boolean(localStorage.getItem('tc360_cookie_consent')));
 
   const navMenus = [
-    { label: 'Platform', path: '/platform' },
+    { label: 'Overview', path: '/' },
+    { label: 'Architecture', path: '/platform' },
     {
-      label: 'Solutions',
+      label: 'Modules',
       items: [
-        { label: 'Solutions Overview', path: '/solutions' },
-        { label: 'IT Service Management', path: '/solutions/itsm' },
-        { label: 'IT Operations & Monitoring', path: '/solutions/it-operations' },
-        { label: 'Product Support Engineering', path: '/solutions/product-support' },
-        { label: 'Customer Experience & Billing', path: '/solutions/customer-experience' }
+        { label: 'All Engineering Modules', path: '/solutions' },
+        { label: 'IT Service Management & SLAs', path: '/solutions/itsm' },
+        { label: 'Monitoring & Alert Correlation', path: '/solutions/it-operations' },
+        { label: 'Diagnostics, RCA & KEDB', path: '/solutions/product-support' },
+        { label: 'Customer Portal & INR Billing', path: '/solutions/customer-experience' }
       ]
     },
-    { label: 'Pricing', path: '/pricing' },
     {
-      label: 'Resources',
+      label: 'Documentation',
       items: [
-        { label: 'Documentation', path: '/docs' },
-        { label: 'Security & Governance', path: '/security' },
+        { label: 'API, Schema & Formulas', path: '/docs' },
+        { label: 'Security & RBAC Controls', path: '/security' },
         { label: 'System Status', path: '/status' },
         { label: 'FAQs', path: '/faq' },
-        { label: 'About Us', path: '/about' },
-        { label: 'Contact Sales', path: '/contact' }
+        { label: 'About Project', path: '/about' }
       ]
     }
   ];
@@ -62,18 +59,13 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       item.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const acceptCookies = () => {
-    localStorage.setItem('tc360_cookie_consent', 'essential');
-    setCookieSaved(true);
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Sticky Header & Navigation */}
+      {/* Header & Navigation */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <button onClick={() => onNavigatePath('/')} className="hover:opacity-95 transition">
-            <BrandLogo size="md" subtitle="Enterprise ITSM" />
+            <BrandLogo size="md" subtitle="ITSM & Support Platform" />
           </button>
 
           {/* Desktop Navigation */}
@@ -130,16 +122,10 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
               Sign In
             </button>
             <button
-              onClick={() => onNavigatePath('/request-demo')}
-              className="hidden md:inline-flex px-3.5 py-2 text-xs font-semibold rounded-lg border border-blue-200 text-blue-700 hover:bg-blue-50"
-            >
-              Book Consultation
-            </button>
-            <button
               onClick={() => onNavigatePath('/register')}
               className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
             >
-              Get Started
+              Register
             </button>
             <button
               onClick={() => setMobileMenu(!mobileMenu)}
@@ -183,26 +169,26 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Enterprise Footer */}
+      {/* Clean Project Footer */}
       <footer className="bg-slate-950 text-slate-300 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs">
           <div className="lg:col-span-2 space-y-3">
             <BrandLogo size="sm" subtitle="TechCare 360" invertText />
-            <p className="text-slate-400 max-w-sm leading-relaxed">
-              Unified Enterprise IT Service Management, Technical Support Operations, SLA Governance, and Billing Platform.
+            <p className="text-slate-400 max-w-md leading-relaxed">
+              Full-stack Customer Support &amp; IT Service Management application engineered with React, TypeScript, and Zoho Catalyst Serverless Functions.
             </p>
             <div className="inline-flex items-center gap-1.5 text-cyan-400 font-semibold">
-              <ShieldCheck className="w-4 h-4" /> Role-Based Isolation · Auditable Workflows
+              <ShieldCheck className="w-4 h-4" /> 8-Role RBAC · Multi-Tenant Isolation · Auditable Workflows
             </div>
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold text-white uppercase tracking-wider text-[11px]">TechCare 360</p>
+            <p className="font-bold text-white uppercase tracking-wider text-[11px]">System Design</p>
             {[
-              ['Platform Overview', '/platform'],
-              ['Enterprise Solutions', '/solutions'],
-              ['Pricing & Plans (₹)', '/pricing'],
-              ['System Status', '/status']
+              ['System Architecture', '/platform'],
+              ['Engineering Modules', '/solutions'],
+              ['API & DB Schema', '/docs'],
+              ['Security & RBAC', '/security']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
                 {label}
@@ -211,26 +197,12 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
           </div>
 
           <div className="space-y-2">
-            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Company</p>
+            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Portal Access</p>
             {[
-              ['About Us', '/about'],
-              ['Contact Sales', '/contact'],
-              ['Book Consultation', '/request-demo'],
-              ['Security & Trust', '/security']
-            ].map(([label, path]) => (
-              <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-bold text-white uppercase tracking-wider text-[11px]">Resources</p>
-            {[
-              ['Documentation', '/docs'],
-              ['FAQs', '/faq'],
               ['Sign In', '/login'],
-              ['Create Account', '/register']
+              ['Create Account', '/register'],
+              ['System Status', '/status'],
+              ['FAQs & About', '/faq']
             ].map(([label, path]) => (
               <button key={path} onClick={() => onNavigatePath(path)} className="block text-slate-400 hover:text-white">
                 {label}
@@ -239,15 +211,15 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
           </div>
         </div>
         <div className="border-t border-slate-800/80 py-4 px-4 sm:px-6 text-[11px] text-slate-500 max-w-7xl mx-auto flex flex-wrap justify-between gap-2">
-          <span>© 2026 TechCare 360. Enterprise IT Service &amp; Support Operations Platform.</span>
+          <span>TechCare 360 — IT Service Management &amp; Technical Support Engineering Project</span>
           <div className="flex gap-4">
-            <button onClick={() => onNavigatePath('/security')} className="hover:text-slate-300">Privacy &amp; Data Protection</button>
+            <button onClick={() => onNavigatePath('/security')} className="hover:text-slate-300">Security Controls</button>
             <button onClick={() => onNavigatePath('/docs')} className="hover:text-slate-300">Documentation</button>
           </div>
         </div>
       </footer>
 
-      {/* Global Public Search Modal */}
+      {/* Search Modal */}
       {searchOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 p-4 pt-20">
           <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-4 shadow-2xl space-y-3">
@@ -257,7 +229,7 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search platform, solutions, pricing, docs, FAQs..."
+                placeholder="Search architecture, modules, API docs, security, status..."
                 className="flex-1 bg-transparent text-sm outline-none"
               />
               <button onClick={() => setSearchOpen(false)} className="p-1"><X className="w-4 h-4" /></button>
@@ -280,19 +252,6 @@ export const PublicLayout: React.FC<Props> = ({ currentPath, onNavigatePath, chi
               ))}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Cookie Consent Bar */}
-      {!cookieSaved && (
-        <div className="fixed bottom-4 right-4 z-40 max-w-sm bg-white border border-slate-200 rounded-xl p-4 shadow-2xl text-xs space-y-2">
-          <p className="font-bold">Privacy &amp; Cookie Notice</p>
-          <p className="text-slate-500">
-            TechCare 360 uses essential session storage for secure authentication.
-          </p>
-          <button onClick={acceptCookies} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">
-            Accept Essential
-          </button>
         </div>
       )}
     </div>

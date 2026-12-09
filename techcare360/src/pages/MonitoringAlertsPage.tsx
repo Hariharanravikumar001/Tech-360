@@ -102,7 +102,7 @@ export const MonitoringAlertsPage: React.FC = () => {
           <Activity className="w-5 h-5 text-blue-600" /> Infrastructure Telemetry &amp; Alert Correlation
         </h1>
         <p className="text-xs text-slate-500">
-          Ingested server/network/SSL telemetry + intelligent alert noise suppression and incident conversion
+          Server, network &amp; SSL telemetry with rule-based alert deduplication and incident conversion
         </p>
       </div>
 

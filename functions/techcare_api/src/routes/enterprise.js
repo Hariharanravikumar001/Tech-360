@@ -369,7 +369,7 @@ function createEnterpriseRouter(repo) {
       success: true,
       data: {
         advisoryDisclaimer:
-          'Advisory AI Copilot output — suggestions must be verified by an authorized engineer before confirming root cause or sending customer replies.',
+          'Rule-based diagnostic triage output — suggestions must be verified against live logs and endpoint checks before confirming root cause.',
         explanation,
         investigationChecklist: checklist,
         recommendedKbArticles: knowledge.recommendedKbArticles,

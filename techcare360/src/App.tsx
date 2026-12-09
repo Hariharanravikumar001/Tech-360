@@ -29,16 +29,12 @@ import { ToastProvider } from './components/common/MotionPrimitives';
 
 const PUBLIC_MARKETING_ROUTES = new Set([
   '/platform',
-  '/features',
   '/solutions',
   '/solutions/itsm',
   '/solutions/it-operations',
   '/solutions/product-support',
   '/solutions/customer-experience',
-  '/pricing',
   '/about',
-  '/contact',
-  '/request-demo',
   '/docs',
   '/faq',
   '/status',
@@ -46,24 +42,20 @@ const PUBLIC_MARKETING_ROUTES = new Set([
 ]);
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'TechCare 360 — Enterprise ITSM & Intelligent Support Operations Platform',
+  '/': 'TechCare 360 — Integrated ITSM & Support Operations Platform',
   '/login': 'Sign In — TechCare 360',
   '/register': 'Create Account — TechCare 360',
-  '/platform': 'Platform Overview — TechCare 360',
-  '/features': 'Capabilities — TechCare 360',
-  '/solutions': 'Enterprise Solutions — TechCare 360',
-  '/solutions/itsm': 'IT Service Management (ITSM) — TechCare 360',
-  '/solutions/it-operations': 'IT Operations & Monitoring — TechCare 360',
-  '/solutions/product-support': 'Product Support Engineering — TechCare 360',
-  '/solutions/customer-experience': 'Customer Experience & Billing — TechCare 360',
-  '/pricing': 'Pricing Plans (INR ₹) — TechCare 360',
+  '/platform': 'System Architecture — TechCare 360',
+  '/solutions': 'Engineering Modules — TechCare 360',
+  '/solutions/itsm': 'ITSM, Routing & SLA Engine — TechCare 360',
+  '/solutions/it-operations': 'Operations, CMDB & Alert Correlation — TechCare 360',
+  '/solutions/product-support': 'Diagnostics Workbench & RCA — TechCare 360',
+  '/solutions/customer-experience': 'Customer Portal & INR Billing — TechCare 360',
   '/about': 'About TechCare 360',
-  '/contact': 'Contact Sales — TechCare 360',
-  '/request-demo': 'Book Consultation — TechCare 360',
-  '/docs': 'Architecture & Documentation — TechCare 360',
-  '/faq': 'Frequently Asked Questions — TechCare 360',
+  '/docs': 'API, Schema & Formulas — TechCare 360',
+  '/faq': 'Technical FAQs — TechCare 360',
   '/status': 'System Status — TechCare 360',
-  '/security': 'Security & Data Governance — TechCare 360'
+  '/security': 'Security & RBAC Governance — TechCare 360'
 };
 
 const SECTION_TITLES: Record<NavSection, string> = {
@@ -85,7 +77,7 @@ const SECTION_TITLES: Record<NavSection, string> = {
   assets: 'CMDB & Assets',
   monitoring: 'Infrastructure & Alert Correlation',
   changes: 'Change & Release Management',
-  'enterprise-ops': 'Intelligent Ops & Automation',
+  'enterprise-ops': 'Governance & Automation',
   reports: 'Reports & Analytics',
   integrations: 'Integrations & Catalyst DB Health',
   notifications: 'Notifications',

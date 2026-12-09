@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ArrowRight, ShieldCheck, Server, Layers } from 'lucide-react';
+import { CheckCircle2, ArrowRight, ShieldCheck, Server, Layers, Code2 } from 'lucide-react';
 import { PublicLayout } from '../../components/public/PublicLayout';
 import { apiRequest } from '../../services/apiClient';
 
@@ -10,142 +10,115 @@ interface Props {
 
 const PAGE_COPY: Record<string, { title: string; subtitle: string; bullets: string[] }> = {
   '/platform': {
-    title: 'TechCare 360 Platform Overview',
-    subtitle: 'One unified enterprise platform for Customer Support, IT Service Management, Technical Diagnostics, and Billing Operations.',
+    title: 'System Architecture & Stack',
+    subtitle: 'Full-stack separation across React/TypeScript UI, Catalyst Node.js 18 APIs, business-rule engines, and persistent Cloud Storage.',
     bullets: [
-      'Service Management: Omnichannel ticketing, IT Service Catalogue, business-hours SLAs, and CAB Change Management',
-      'Operations & Reliability: CMDB asset tracking, host telemetry, alert correlation, and Major Incident War Rooms',
-      'Engineering & Diagnostics: Guided HTTP/OAuth/DNS playbooks, 5-Whys Root Cause Analysis, and Known Error Database (KEDB)',
-      'Customer Experience & Billing: Organization-isolated Customer 360, account health scorecards, CSAT alerts, and INR (₹) invoicing',
-      'Governance & Security: 8 canonical role workspaces, signed session authentication, and immutable audit logs'
-    ]
-  },
-  '/features': {
-    title: 'TechCare 360 Core Capabilities',
-    subtitle: 'End-to-end operational workflows built inside a single cohesive ITSM platform.',
-    bullets: [
-      'Service Operations: Ticketing, Skill/Capacity Auto-Assignment, Omnichannel Intake, KB Deflection & CSAT',
-      'Engineering & Stability: Major Incident War Room, 5-Whys RCA, KEDB, Endpoint Diagnostics & Remote Assistance',
-      'Governance & Scale: CMDB Assets, CAB Change Approvals, Monitoring Correlation, Service Catalogue & Audit Readiness'
+      'Frontend Tier: React 18, TypeScript, Tailwind CSS SPA communicating over typed apiClient with X-TechCare-Token session transport',
+      'Serverless API Tier: Express router running on Zoho Catalyst Advanced I/O (techcare_api) plus Cron SLA sweeps (sla_monitor_cron) and async worker (sync_worker)',
+      'Core Domain Engines: Business-hours SLA engine, Weighted skill+workload Assignment Engine, Symptom Cluster & KEDB Engine, and Customer Health Calculator',
+      'Data & Security Layer: Salted scrypt password hashing, HMAC-SHA256 tokens, 8-role RBAC guards, organization isolation, and 29-table Data Store schema'
     ]
   },
   '/solutions': {
-    title: 'Enterprise Support & IT Solutions',
-    subtitle: 'Workflows tailored for ITSM, IT Operations, Product Engineering, and Customer Success teams inside TechCare 360.',
+    title: 'Implemented Engineering Modules',
+    subtitle: 'Core service desk, technical diagnostics, incident/problem lifecycle, and financial governance modules built in TechCare 360.',
     bullets: [
-      'IT Service Management: Predefined Service Catalogue, SLA calendars, escalation routing, and change windows',
-      'IT Operations Management: Host CPU/RAM/SSL telemetry, alert deduplication, and rapid incident conversion',
-      'Product Support Engineering: Defect reproduction tracking, release correlation, 5-Whys RCA, and engineering tasks',
-      'Customer Experience & Success: Strict tenant isolation, health scoring rules, and Finance-gated billing'
+      'IT Service Management: Customer ticket portal, Service Catalogue requests, business-hours SLA timers, and CAB change approvals',
+      'Operations & Alert Correlation: Host CPU/RAM/SSL telemetry, duplicate suppression, and one-click incident creation',
+      'Technical Diagnostics & RCA: HTTP/OAuth/DNS/AD troubleshooting playbooks, 5-Whys Root Cause Analysis, and Known Error Database',
+      'Customer Health & INR Billing: Explainable risk score calculation and Draft-to-Finance-Approved customer billing in ₹ (INR)'
     ]
   },
   '/solutions/itsm': {
-    title: 'IT Service Management (ITSM)',
-    subtitle: 'Standardize ticket intake, service catalogue fulfilment, business-hours SLAs, and CAB approvals.',
+    title: 'IT Service Management, Routing & SLA Engine',
+    subtitle: 'Automated ticket intake, KB self-service deflection, skill-weighted technician assignment, and progressive breach alerts.',
     bullets: [
-      'Predefined IT Service Catalogue (Account, Access, Hardware, Software, VPN, Mailbox, MFA, Server)',
-      'Business-hours SLA timers with automated 70%, 85%, and 100% breach escalation paths',
-      'Change Approval Board (CAB) risk review and mandatory rollback enforcement'
+      'Predefined IT Service Catalogue (Account, Access, Hardware, Software, VPN, Mailbox, MFA, Server) with approval gating',
+      'Business-hours SLA calculator skipping weekends and pausing timers on Waiting on Customer',
+      'Automated 70%, 85%, and 100% escalation thresholds evaluated synchronously and via sla_monitor_cron'
     ]
   },
   '/solutions/it-operations': {
-    title: 'IT Operations & Event Correlation',
-    subtitle: 'Suppress alert noise and map infrastructure telemetry directly to affected services.',
+    title: 'Operations Telemetry, CMDB & Alert Correlation',
+    subtitle: 'Connect server/network telemetry, infrastructure configuration items, and Change Management into Major Incident workflows.',
     bullets: [
-      'Server CPU, RAM, Disk, latency, packet loss, and SSL expiry monitoring',
-      'Correlate alert storms into actionable root-cause groups with maintenance mode support',
-      'One-click conversion from correlated alert groups into Major Incidents'
+      'Tracks CPU, RAM, disk, network latency, packet loss, and SSL certificate expiry across monitored hosts',
+      'Suppresses duplicate alerts into correlated root-cause groups and promotes critical groups to Major Incidents',
+      'Manages hardware/software assets, client environments, and risk-assessed CAB change windows'
     ]
   },
   '/solutions/product-support': {
-    title: 'Product Support Engineering',
-    subtitle: 'Connect customer escalations directly to technical reproduction diagnostics and software releases.',
+    title: 'Diagnostics Workbench, 5-Whys RCA & KEDB',
+    subtitle: 'Practical technical support engineering tools modeled for real Tier-1 and Tier-2 escalation workflows.',
     bullets: [
-      'Endpoint Diagnostics Workbench for HTTP status codes, OAuth scopes, DNS/VPN, and AD verification',
-      'Structured 5-Whys RCA, Known Error Database workarounds, and engineering defect tracking',
-      'Application version tracking with release-linked incident rollback readiness'
+      'Endpoint Diagnostics Workbench evaluating HTTP error codes (401/403/502/504), OAuth scopes, DNS/VPN, and Active Directory checks',
+      'Structured Five-Whys Root Cause Analysis enforcing root cause and corrective actions before KEDB publication',
+      'Defect reproduction logs and release version rollback tracking linked directly to customer tickets'
     ]
   },
   '/solutions/customer-experience': {
-    title: 'Customer Experience & Account Health',
-    subtitle: 'Protect enterprise retention with tenant-isolated portals, explainable health rules, and CSAT workflows.',
+    title: 'Customer Portal, Remote Consent & INR (₹) Billing',
+    subtitle: 'Strict organization-level tenant isolation from self-service ticket creation through consented assistance and billing.',
     bullets: [
-      'Strict organization-level record and draft invoice isolation',
-      'Automated follow-up alerts on low CSAT ratings (<= 2 stars)',
-      'Customer 360 timeline combining tickets, contracts, environments, and account health'
-    ]
-  },
-  '/pricing': {
-    title: 'Pricing Plans (Indian Rupees ₹)',
-    subtitle: 'Predictable per-agent pricing in INR (₹) designed to scale across growing IT and support operations.',
-    bullets: [
-      'Starter (₹0 / Free): Up to 5 agents · Core ticketing, Isolated Customer Portal, Knowledge Base & Basic SLA tracking',
-      'Professional (₹1,999 / agent / mo): Unlimited queues · Business-hours SLA engine, Incidents/RCA/KEDB, CMDB & Analytics',
-      'Enterprise (Custom Quote): 8-role RBAC & strict tenant isolation · Security Ops, BCDR drills, CAB governance & ₹ billing gates'
+      'Organization isolation middleware guarantees Customer A never sees Customer B tickets, notes, or invoices',
+      'Customer consent gate enforces explicit approval before remote support sessions become active',
+      'Finance Draft invoices in Indian Rupees (₹ / INR) stay hidden from customer portals until approved by Finance Exec / Admin'
     ]
   },
   '/about': {
-    title: 'About TechCare 360',
-    subtitle: 'Engineered as a unified enterprise ITSM, IT Operations, and Customer Support platform.',
+    title: 'About the TechCare 360 Project',
+    subtitle: 'Built as a production-structured full-stack IT Service Management & Technical Support Engineering project.',
     bullets: [
-      'Designed for IT Managers, Tier-1/Tier-2 Support Teams, Customer Success, Finance Executives & Enterprise Customers',
-      'Responsive React + TypeScript architecture backed by serverless REST APIs and strict multi-tenant governance',
-      'Built for operational reliability, tenant isolation, and auditable end-to-end support delivery'
-    ]
-  },
-  '/contact': {
-    title: 'Contact Sales & Technical Team',
-    subtitle: 'Questions about enterprise onboarding, deployment architecture, or custom SLA policies?',
-    bullets: [
-      'Submit your inquiry below to log a consultation request directly in our operations queue',
-      'Dedicated onboarding support for multi-tenant enterprise teams in India and globally'
+      'Demonstrates backend RBAC enforcement, algorithm design (SLA & routing), cryptographic authentication, and clean TypeScript UI',
+      'Covers 8 distinct user roles without duplicating systems of record or bypassing authorization checks',
+      'Verified with automated backend unit tests, React UI security tests, and end-to-end functional workflows'
     ]
   },
   '/docs': {
-    title: 'Architecture & API Documentation',
-    subtitle: 'REST API contracts, 29-table Data Store schema, authentication model, and operational workflows.',
+    title: 'API Contracts, Formulas & Database Schema',
+    subtitle: 'Technical documentation for project evaluation, architecture review, and developer onboarding.',
     bullets: [
-      'REST API v1: Role-guarded /api/v1 endpoints with Idempotency-Key support and X-TechCare-Token session transport',
-      'Database Architecture: 29 normalized Catalyst Data Store table schemas with Cloud Cache resilience',
-      'Governance & Auditing: Correlation ID request tracing, retry queues, and immutable administrative audit logs'
+      'API Versioning & Headers: Endpoints exposed under /api/v1/* and /server/techcare_api/api/v1/* using X-TechCare-Token and Idempotency-Key',
+      'SLA Calculation Formula: Iterates business minutes across Mon–Fri windows, subtracts Waiting-on-Customer pause duration, and checks 70/85/100% elapsed thresholds',
+      'Technician Routing Score: Ranks engineers via skill match weight + department bonus + availability - active queue load penalty',
+      'Database Schema: 29 Catalyst Data Store tables with Cloud Cache chunked state persistence and CSV schema templates'
     ]
   },
   '/faq': {
-    title: 'Frequently Asked Questions',
-    subtitle: 'Technical and operational answers about TechCare 360 security, billing, and capabilities.',
+    title: 'Frequently Asked Project & Technical Questions',
+    subtitle: 'Clear explanations of TechCare 360 implementation choices, security boundaries, and workflows.',
     bullets: [
-      'Enforces 8 distinct role workspaces with Email Verification, Password Recovery, and strict tenant isolation',
-      'Supports Indian Rupee (₹ / INR) service invoicing with mandatory Finance approval before customer visibility',
-      'Responsive UI across desktop, laptop, tablet, and mobile viewports with zero horizontal overflow'
+      'Authentication uses salted scrypt password hashing and HMAC-SHA256 signed session tokens with email verification and password reset flows',
+      'Read-Only Managers are blocked on all mutating endpoints (HTTP 403), and Customers are isolated strictly to their organization',
+      'All service billing amounts and approvals operate in Indian Rupees (₹ / INR) with full audit logging'
     ]
   },
   '/security': {
-    title: 'Security & Data Governance',
-    subtitle: 'Defense-in-depth controls built across authentication, APIs, and tenant isolation.',
+    title: 'Security & Multi-Tenant Governance Controls',
+    subtitle: 'Defense-in-depth enforcement across authentication, API authorization, data redaction, and audit trails.',
     bullets: [
-      'Salted scrypt password hashing & HMAC-SHA256 signed session tokens with strict RBAC enforcement',
-      'Organization-level query boundaries and internal-note/draft-invoice stripping for customer accounts',
-      'Immutable security & operational audit logs with administrative permission review visibility'
+      'Salted scrypt hashing & timing-safe signature verification with strict RBAC middleware across 8 canonical roles',
+      'Server-side tenant scoping (assertOrgAccess) plus internal technician note and draft invoice redaction for customer accounts',
+      'Immutable audit logs tracking user provisioning, role updates, ticket escalations, billing approvals, and DR drills'
     ]
   }
 };
 
 const SOLUTIONS_LINKS = [
-  { label: 'IT Service Management', path: '/solutions/itsm', desc: 'Ticketing, Service Catalogue, SLAs & CAB Change Control' },
-  { label: 'IT Operations & Monitoring', path: '/solutions/it-operations', desc: 'CMDB asset mapping, host telemetry & alert correlation' },
-  { label: 'Product Support Engineering', path: '/solutions/product-support', desc: 'Endpoint diagnostics, 5-Whys RCA, KEDB & defect tracking' },
-  { label: 'Customer Experience & Success', path: '/solutions/customer-experience', desc: 'Customer 360 health rules, CSAT & ₹ billing gates' }
+  { label: 'IT Service Management & SLAs', path: '/solutions/itsm', desc: 'Ticketing, weighted routing, Service Catalogue & business-hours SLAs' },
+  { label: 'Operations & Alert Correlation', path: '/solutions/it-operations', desc: 'CMDB asset mapping, host telemetry, alert grouping & CAB changes' },
+  { label: 'Diagnostics, RCA & KEDB', path: '/solutions/product-support', desc: 'HTTP/OAuth/DNS endpoint inspector, 5-Whys RCA & defect tracking' },
+  { label: 'Customer Portal & INR Billing', path: '/solutions/customer-experience', desc: 'Customer 360 health rules, remote consent & Finance-approved ₹ billing' }
+];
+
+const API_GROUPS = [
+  { group: 'Auth & Security', items: ['POST /auth/login', 'POST /auth/register', 'POST /auth/verify-email', 'POST /auth/reset-password', 'GET /audit/logs'] },
+  { group: 'Ticketing, SLA & Engineering', items: ['GET/POST /tickets', 'POST /tickets/:id/escalate', 'POST /sla/sweep', 'POST /diagnostics/inspect-endpoint', 'POST /rca & /known-errors'] },
+  { group: 'Billing (INR), CS & Admin', items: ['GET/POST /billing/invoices', 'POST /billing/invoices/:id/approve', 'POST /customer-success/accounts/:orgId/recalculate', 'GET /integrations/catalyst-db'] }
 ];
 
 export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath }) => {
   const [services, setServices] = useState<Array<{ id: string; serviceName: string; status: string }>>([]);
-  const [seatEstimate, setSeatEstimate] = useState(25);
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [company, setCompany] = useState('');
-  const [notes, setNotes] = useState('');
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
-  const [submitErr, setSubmitErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentPath === '/status') {
@@ -155,34 +128,14 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
     }
   }, [currentPath]);
 
-  const handleDemoSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitErr(null);
-    try {
-      const res = await apiRequest<{ referenceId: string }>('/public/demo-request', {
-        method: 'POST',
-        body: JSON.stringify({ fullName, email, company, notes, requestType: currentPath === '/contact' ? 'CONTACT' : 'CONSULTATION' })
-      });
-      setSubmittedRef(res.referenceId);
-      setFullName('');
-      setEmail('');
-      setCompany('');
-      setNotes('');
-    } catch (err) {
-      setSubmitErr(err instanceof Error ? err.message : 'Unable to submit request.');
-    }
-  };
-
   const page = PAGE_COPY[currentPath] || {
-    title: currentPath === '/status' ? 'Live Service Availability & Status' : 'Book a TechCare 360 Consultation',
+    title: currentPath === '/status' ? 'Live Service Availability & Status' : 'TechCare 360 System Documentation',
     subtitle:
       currentPath === '/status'
-        ? 'Real-time operational status across TechCare 360 platform services.'
-        : 'Schedule an architecture walkthrough of TechCare 360 ITSM, CMDB, and service billing.',
+        ? 'Real-time operational status across TechCare 360 core platform services.'
+        : 'Explore the TechCare 360 system architecture, implemented modules, and security design.',
     bullets: []
   };
-
-  const proMonthlyTotal = seatEstimate * 1999;
 
   return (
     <PublicLayout currentPath={currentPath} onNavigatePath={onNavigatePath}>
@@ -217,43 +170,29 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
                 </p>
                 <p className="text-xs text-slate-500">{s.desc}</p>
                 <span className="text-xs font-semibold text-blue-600 inline-flex items-center gap-1">
-                  Explore solution <ArrowRight className="w-3.5 h-3.5" />
+                  Open specification <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </button>
             ))}
           </div>
         )}
 
-        {currentPath === '/pricing' && (
-          <div className="space-y-5">
-            <div className="inline-flex flex-wrap items-center gap-3 text-xs bg-white border border-slate-200 px-4 py-2.5 rounded-xl">
-              <span>Agent Seat Estimator: <strong>{seatEstimate} agents</strong></span>
-              <input type="range" min={5} max={200} step={5} value={seatEstimate} onChange={(e) => setSeatEstimate(Number(e.target.value))} />
-              <span className="text-blue-600 font-bold">
-                Estimated Professional Total: ₹{proMonthlyTotal.toLocaleString('en-IN')} / mo
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { name: 'Starter', price: '₹0 (Free)', desc: 'Up to 5 agents · Core ticketing, Customer Portal, Knowledge Base & Basic SLA' },
-                { name: 'Professional', price: `₹1,999 / agent / mo (₹${proMonthlyTotal.toLocaleString('en-IN')}/mo est.)`, desc: `Priced for ${seatEstimate} agents · Auto-Assignment, Incidents/RCA/KEDB, CMDB & Service Catalogue`, featured: true },
-                { name: 'Enterprise', price: 'Custom Quote', desc: 'Multi-tenant isolation · CAB Change Windows, BCDR Drills, Security Ops, ₹ Billing & Audit Export' }
-              ].map((tier) => (
-                <div
-                  key={tier.name}
-                  className={`rounded-2xl p-6 border space-y-3 ${
-                    tier.featured ? 'border-blue-600 bg-blue-50/40 shadow-md' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-extrabold text-slate-900">{tier.name}</h2>
-                    {tier.featured && <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">Popular</span>}
-                  </div>
-                  <p className="text-xl font-black text-blue-600">{tier.price}</p>
-                  <p className="text-xs text-slate-600 leading-relaxed">{tier.desc}</p>
+        {currentPath === '/docs' && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {API_GROUPS.map((grp) => (
+              <div key={grp.group} className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+                <h2 className="text-sm font-bold flex items-center gap-2 text-slate-900">
+                  <Code2 className="w-4 h-4 text-blue-600" /> {grp.group}
+                </h2>
+                <div className="space-y-1.5">
+                  {grp.items.map((item) => (
+                    <p key={item} className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100 text-xs font-mono text-slate-700">
+                      {item}
+                    </p>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
@@ -272,43 +211,18 @@ export const PublicSubPages: React.FC<Props> = ({ currentPath, onNavigatePath })
           </div>
         )}
 
-        {(currentPath === '/request-demo' || currentPath === '/contact') && (
-          <form onSubmit={handleDemoSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 text-sm">
-            <h2 className="text-lg font-bold text-slate-900">Submit Your Inquiry</h2>
-            {submittedRef && (
-              <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">
-                Request received and logged (Reference: {submittedRef}).
-              </div>
-            )}
-            {submitErr && (
-              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">
-                {submitErr}
-              </div>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Full Name *" className="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work Email *" className="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
-            </div>
-            <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Organization / Company" className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
-            <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tell us about your team and support requirements..." className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700">
-              Submit Request
-            </button>
-          </form>
-        )}
-
         <div className="flex flex-wrap gap-3 pt-2">
           <button
-            onClick={() => onNavigatePath('/register')}
+            onClick={() => onNavigatePath('/login')}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700"
           >
-            Get Started <ArrowRight className="w-4 h-4" />
+            Sign In to Workspace <ArrowRight className="w-4 h-4" />
           </button>
           <button
-            onClick={() => onNavigatePath('/login')}
+            onClick={() => onNavigatePath('/register')}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 font-semibold text-sm text-slate-800"
           >
-            <ShieldCheck className="w-4 h-4 text-blue-600" /> Sign In
+            <ShieldCheck className="w-4 h-4 text-blue-600" /> Create Customer Account
           </button>
         </div>
       </section>

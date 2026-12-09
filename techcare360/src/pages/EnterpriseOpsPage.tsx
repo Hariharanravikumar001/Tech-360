@@ -85,7 +85,7 @@ export const EnterpriseOpsPage: React.FC<{
     try {
       setCopilot(await apiRequest<CopilotResponse>('/ai/copilot', { method: 'POST', body: JSON.stringify({ query: aiQuery }) }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'AI Copilot request failed.');
+      setError(err instanceof Error ? err.message : 'Symptom triage lookup failed.');
     }
   };
 
@@ -158,7 +158,7 @@ export const EnterpriseOpsPage: React.FC<{
   };
 
   const tabs = [
-    { id: 'copilot', label: 'Rule-Based Triage', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: 'copilot', label: 'Symptom & KEDB Matcher', icon: <Sparkles className="w-3.5 h-3.5" /> },
     { id: 'workflows', label: 'Automation', icon: <Workflow className="w-3.5 h-3.5" /> },
     { id: 'devops', label: 'DevOps Releases', icon: <Rocket className="w-3.5 h-3.5" /> },
     { id: 'bcdr', label: 'BCDR & DR', icon: <HardDrive className="w-3.5 h-3.5" /> },

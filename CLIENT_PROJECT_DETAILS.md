@@ -20,7 +20,7 @@ It combines customer-facing self-service portals with internal Tier-1/Tier-2 eng
 
 ### Frontend (`techcare360/`)
 - **Framework & Language:** React `18.3.1`, TypeScript `4.9.5`
-- **Styling & Motion:** Tailwind CSS `3.4.19` (Light Theme default + Dark mode toggle), Framer Motion `15.0.1`, Lucide React `0.460.0`
+- **Styling & Motion:** Tailwind CSS `3.4.19` (Unified Light Theme), Framer Motion `15.0.1`, Lucide React `0.460.0`
 - **Deployment Plugin:** `zcatalyst-cli-plugin-react` (`^0.0.4`) via Zoho Catalyst Web Client Hosting
 - **Session Transport:** Uses custom `X-TechCare-Token` HTTP header (instead of `Authorization: Bearer`) so Zoho Catalyst Edge Gateway never intercepts application session tokens with `INVALID_TOKEN`.
 
@@ -61,7 +61,7 @@ TechCare 360 enforces strict backend RBAC (`requireRoles(...)`), per-organizatio
 ## 4. Complete Application Scope (Public Site & Workspace Modules)
 
 ### Public Website & Authentication Routes (`/app/index.html` + Hash Routes)
-- **Public Routes:** `/`, `/platform`, `/solutions`, `/solutions/itsm`, `/solutions/it-operations`, `/solutions/product-support`, `/solutions/customer-experience`, `/pricing` (`₹` INR pricing), `/about`, `/contact`, `/request-demo`, `/docs`, `/faq`, `/status`, `/security`.
+- **Public Routes:** `/`, `/platform`, `/solutions`, `/solutions/itsm`, `/solutions/it-operations`, `/solutions/product-support`, `/solutions/customer-experience`, `/about`, `/docs`, `/faq`, `/status`, `/security`.
 - **Authentication & Recovery Flows:**
   - `/login`: Email/password login, Email Verification panel (`/auth/send-verification` & `/auth/verify-email`), and Forgot/Reset Password panel (`/auth/forgot-password` & `/auth/reset-password`).
   - `/register`: Customer self-registration (redirects to `/login` with pre-filled email & confirmation banner) plus invite-code-gated staff signup.
